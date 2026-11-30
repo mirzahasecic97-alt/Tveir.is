@@ -14,6 +14,11 @@ const dags = (s) => {
   if (isNaN(d.getTime())) return '';
   return d.getDate() + '. ' + MAN[d.getMonth()] + ' ' + d.getFullYear() + ', kl. ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 };
+/* Eldri skýrslur voru með takkanum "Sjá alla tölfræðina". Hann fer burt þegar
+   skýrsla er opnuð og send aftur, eins og Apps Script gerir við sendingu. */
+const anTakka = (html) => String(html || '').replace(
+  /<tr><td align="center" style="padding:24px 0 6px 0;"><table role="presentation"(?:(?!<\/table>)[\s\S])*?Sjá alla tölfræðina<\/a><\/td><\/tr><\/table><\/td><\/tr>/g, '');
+const anTakkaTexti = (texti) => String(texti || '').replace(/Sjá alla tölfræðina: https:\/\/\S+/g, 'Skýrslan fylgir líka með sem PDF.');
 const STADA = { send: ['Sent', 'tf-ss--send'], bidur: ['Á leiðinni', 'tf-ss--bidur'], villa: ['Fór ekki', 'tf-ss--villa'] };
 
 /* Netföngin sem hafa fengið skýrslu, nýjust fyrst, hvert einu sinni */
@@ -50,7 +55,7 @@ export function sendingarHluti({ g, ek, fid, fyrirtaeki, listi, villa, urTolunum
   return el('section', { class: 'card pblokk tf-blokk', id: 'senda-skyrslu' }, [
     el('div', { class: 'pyfir' }, [el('h2', { texti: 'Senda skýrslu' })]),
     el('p', { class: 'skyring', style: 'margin:-6px 0 14px', texti: 'Sendu tölurnar á hvern sem er: viðskiptavininn, styrktaraðila eða þjálfara. '
-      + 'Allt sem er sent geymist hér, og hverja skýrslu má opna og senda aftur.' }),
+      + 'Skýrslan er í póstinum og fylgir líka með sem PDF. Allt sem er sent geymist hér, og hverja skýrslu má opna og senda aftur.' }),
     el('div', { class: 'tf-ss-hnappar' }, [
       el('button', { type: 'button', class: 'tf-ss-val', onclick: () => urTolunum(folk) }, [
         el('span', { class: 'tf-ss-val__takn', 'aria-hidden': 'true', texti: '✉' }),
@@ -107,7 +112,8 @@ async function opnaSendingu({ g, ek, fid, fyrirtaeki, id, folk, eftir }) {
   };
   const annad = netfangaReitur(valdir, uppfaera);
   const forsyn = el('iframe', { class: 'ts-forsyn', title: 'Skýrslan eins og hún fór', sandbox: '', loading: 'eager' });
-  forsyn.srcdoc = s.html || '';
+  const html = anTakka(s.html), texti = anTakkaTexti(s.texti);
+  forsyn.srcdoc = html;
 
   fylla(kort, [
     el('div', { class: 'pdialog__haus' }, [
@@ -127,7 +133,7 @@ async function opnaSendingu({ g, ek, fid, fyrirtaeki, id, folk, eftir }) {
             document.createTextNode('Senda afrit á mig (' + ek.netfang + ')')
           ]) : null]),
         annad.reitur,
-        el('p', { class: 'skyring', texti: 'Pósturinn fer óbreyttur, með sömu kveðju og síðast.' }),
+        el('p', { class: 'skyring', texti: 'Pósturinn fer óbreyttur, með sömu kveðju og síðast, og PDF af skýrslunni fylgir með.' }),
         villa,
         el('div', { class: 'ts-hnappar' }, [el('button', { type: 'button', class: 'btn btn--ghost', texti: 'Loka', onclick: () => d.close() }), sendaHn])
       ]),
@@ -143,7 +149,7 @@ async function opnaSendingu({ g, ek, fid, fyrirtaeki, id, folk, eftir }) {
     if (!netfong.length) return;
     sendir = true; sendaHn.disabled = true; sendaHn.textContent = 'Sendi…'; villa.hidden = true;
     try {
-      await g.sendaTolfraedi({ fyrirtaeki_id: fid, netfong, efni: String(s.efni || 'Tölfræðin ykkar · ' + fyrirtaeki).slice(0, 200), html: s.html, texti: s.texti || '' });
+      await g.sendaTolfraedi({ fyrirtaeki_id: fid, netfong, efni: String(s.efni || 'Tölfræðin ykkar · ' + fyrirtaeki).slice(0, 200), html, texti });
       fylla(kort, [el('div', { class: 'ts-sent' }, [
         el('span', { class: 'ts-sent__hak', 'aria-hidden': 'true', texti: '✓' }),
         el('h2', { texti: 'Pósturinn er á leiðinni' }),

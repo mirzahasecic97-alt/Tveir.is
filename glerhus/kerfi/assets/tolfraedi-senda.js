@@ -250,7 +250,6 @@ export function postHtml({ fyrirtaeki, nofn, merkiTexti, inngangur, fyrriHeiti, 
     + '<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">' + reitir + '</table></td></tr>'
     + '<tr><td style="padding:0 6px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'
     + ordin + sulurit + myndbondPosts + midlar + aukaTafla + (faerslur ? kafli('Bestu færslurnar') + faerslur : '')
-    + '<tr><td align="center" style="padding:24px 0 6px 0;">' + takki('Sjá alla tölfræðina', st.tolfraedi, true) + '</td></tr>'
     + '</table></td></tr></table></td></tr>'
     + '<tr><td align="center" style="padding:22px 12px 0 12px;' + L + 'font-size:13px;line-height:1.6;color:#7189ac;">Kveðja, ' + esc(st.nafn)
     + (st.erTveir ? '<br><a href="https://tveir.is" target="_blank" style="color:#5b93f0;text-decoration:none;">tveir.is</a>'
@@ -274,7 +273,7 @@ export function postTexti({ fyrirtaeki, nofn, inngangur, fyrriHeiti, tolur, ord,
     'Fylgjendur: ' + (tala(t.fylgjendur_lok) || 'engin gögn'),
     ...((aukatolur || []).filter((x) => x && x.heiti && erTala(x.gildi)).map((x) => x.heiti + ': ' + tala(x.gildi))),
     ...(mb.length ? ['', (myndbondTitill || 'Myndböndin') + ':'].concat(mb.map((m) => '• ' + m.titill + (erTala(m.ahorf) ? ': ' + tala(m.ahorf) + ' áhorf' : ''))) : []),
-    ord ? '\n' + ord : '', '', 'Sjá alla tölfræðina: ' + st.tolfraedi, '', 'Kveðja,', st.nafn].join('\n');
+    ord ? '\n' + ord : '', '', 'Skýrslan fylgir líka með sem PDF.', '', 'Kveðja,', st.nafn].join('\n');
 }
 
 /* ------------------------------------------------------------------
@@ -459,7 +458,7 @@ export async function opnaSendingu({ g, ek, fid, fyrirtaeki, midlar, maelingar, 
         villa,
         el('div', { class: 'ts-hnappar' }, [el('button', { type: 'button', class: 'btn btn--ghost', texti: 'Hætta við', onclick: () => d.close() }), sendaHn])
       ]),
-      el('div', { class: 'ts-forsyn-svid' }, [el('span', { class: 'ts-midi', texti: 'Svona lítur pósturinn út' }), forsyn])
+      el('div', { class: 'ts-forsyn-svid' }, [el('span', { class: 'ts-midi', texti: 'Svona lítur pósturinn út. PDF af skýrslunni fylgir með.' }), forsyn])
     ])
   ]);
   ordReitur.addEventListener('input', uppfaera);

@@ -348,7 +348,7 @@ export async function opnaSkjaskot({ g, ek, fid, fyrirtaeki, fyrri, eftirSending
             sendaHn
           ])
         ]),
-        el('div', { class: 'ts-forsyn-svid' }, [el('span', { class: 'ts-midi', texti: 'Svona lítur pósturinn út' }), forsyn])
+        el('div', { class: 'ts-forsyn-svid' }, [el('span', { class: 'ts-midi', texti: 'Svona lítur pósturinn út. PDF af skýrslunni fylgir með.' }), forsyn])
       ])
     ]);
     uppfaera();
