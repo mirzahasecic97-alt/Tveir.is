@@ -918,7 +918,8 @@ function sendaSkyrslur_() {
       const efni = ('Mánaðarskýrsla ' + m.nafn + ' ' + m.ar + ': ' + (s.fyrirtaeki || ''))
         .replace(/[\r\n]+/g, ' ').slice(0, 200);
       try {
-        GmailApp.sendEmail(netfong.join(','), efni, skyrsluTexti_(s), { name: 'Tveir', htmlBody: skyrsluHtml_(s) });
+        const html = skyrsluHtml_(s);
+        GmailApp.sendEmail(netfong.join(','), efni, skyrsluTexti_(s), postValkostir_(html, efni));
         sent.push(s.id);
       } catch (villa) {
         console.log('Tölfræði: skýrsla til ' + s.fyrirtaeki + ' fór ekki: ' + villaTexti_(villa));
@@ -945,7 +946,8 @@ function sendaTolfraediSendingar_() {
       if (!netfong.length) { kalla_('merkja_tolfraedi_sendingu', { p_id: s.id, p_villa: 'Ekkert gilt netfang' }); return; }
       const efni = String(s.efni || 'Tölfræðin ykkar').replace(/[\r\n]+/g, ' ').slice(0, 200);
       try {
-        GmailApp.sendEmail(netfong.join(','), efni, String(s.texti || ''), { name: 'Tveir', htmlBody: String(s.html || '') });
+        const html = anTakka_(String(s.html || ''));
+        GmailApp.sendEmail(netfong.join(','), efni, anTakkaTexti_(String(s.texti || '')), postValkostir_(html, efni));
         kalla_('merkja_tolfraedi_sendingu', { p_id: s.id });
       } catch (villa) {
         console.log('Tölfræði: sending ' + s.id + ' fór ekki: ' + villaTexti_(villa));
@@ -955,6 +957,72 @@ function sendaTolfraediSendingar_() {
   } catch (villa) {
     console.log('Tölfræði: sendingar stöðvuðust: ' + villaTexti_(villa));
   }
+}
+
+/* ==========================================================================
+   PDF af skýrslunni fylgir hverjum pósti (Mirza 30. nóv 2026: enginn takki,
+   skýrslan sjálf í póstinum og PDF með). Sama HTML og í póstinum er breytt í
+   PDF hjá Google. Myndir eru sóttar og settar inn í skjalið, því breytirinn
+   sækir ekki myndir af vefnum. Ef PDF tekst ekki fer pósturinn samt, án þess.
+   ========================================================================== */
+const PDF_MYNDIR_HAMARK = 12;
+const PDF_MYND_STAERD = 1500000;
+
+/* Eldri skýrslur (vistaðar með "Sjá alla tölfræðina" takkanum) fara án hans */
+function anTakka_(html) {
+  return String(html || '').replace(
+    /<tr><td align="center" style="padding:24px 0 6px 0;"><table role="presentation"(?:(?!<\/table>)[\s\S])*?Sjá alla tölfræðina<\/a><\/td><\/tr><\/table><\/td><\/tr>/g, '');
+}
+function anTakkaTexti_(texti) {
+  return String(texti || '').replace(/Sjá alla tölfræðina: https:\/\/\S+/g, 'Skýrslan fylgir líka með sem PDF.');
+}
+
+function pdfNafn_(efni) {
+  const n = String(efni || 'Skýrsla').replace(/[\\/:*?"<>|\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+  return (n || 'Skýrsla') + '.pdf';
+}
+
+/* Myndir í <img src="https://..."> settar inn sem data: slóðir */
+function myndirInn_(html) {
+  const sott = {};
+  let fjoldi = 0;
+  return html.replace(/(<img\b[^>]*?\bsrc=")(https:\/\/[^"]+)(")/gi, (heild, fyrir, slod, eftir) => {
+    const hrein = slod.replace(/&amp;/g, '&');
+    if (!(hrein in sott)) {
+      sott[hrein] = null;
+      if (fjoldi < PDF_MYNDIR_HAMARK) {
+        fjoldi++;
+        try {
+          const svar = UrlFetchApp.fetch(hrein, { muteHttpExceptions: true, followRedirects: true });
+          const blob = svar.getBlob();
+          const gerd = String(blob.getContentType() || '').split(';')[0].trim().toLowerCase();
+          const baeti = blob.getBytes();
+          if (svar.getResponseCode() === 200 && /^image\/(png|jpe?g|gif|webp)$/.test(gerd) && baeti.length <= PDF_MYND_STAERD) {
+            sott[hrein] = 'data:' + gerd + ';base64,' + Utilities.base64Encode(baeti);
+          }
+        } catch (villa) { /* myndin sleppur, skjalið fer samt */ }
+      }
+    }
+    return sott[hrein] ? fyrir + sott[hrein] + eftir : heild;
+  });
+}
+
+function skyrslaPdf_(html, efni) {
+  try {
+    const skjal = myndirInn_(String(html || ''));
+    return Utilities.newBlob(skjal, MimeType.HTML, 'skyrsla.html').getAs(MimeType.PDF).setName(pdfNafn_(efni));
+  } catch (villa) {
+    console.log('Tölfræði: PDF tókst ekki, pósturinn fer án hans: ' + villaTexti_(villa));
+    return null;
+  }
+}
+
+/* Valkostir fyrir GmailApp.sendEmail: HTML pósturinn og PDF af honum */
+function postValkostir_(html, efni) {
+  const v = { name: 'Tveir', htmlBody: html };
+  const pdf = skyrslaPdf_(html, efni);
+  if (pdf) v.attachments = [pdf];
+  return v;
 }
 
 function villaTexti_(villa) {
@@ -1133,7 +1201,6 @@ function skyrsluHtml_(s) {
     + '<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">' + reitir + '</table></td></tr>'
     + '<tr><td style="padding:0 6px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'
     + samantekt + sulurit + midlaTafla + faerslaKafli
-    + '<tr><td align="center" style="padding:24px 0 6px 0;">' + takki_('Sjá alla tölfræðina', TOLFRAEDI, true) + '</td></tr>'
     + '</table></td></tr>'
     + '</table></td></tr>'
     + '<tr><td align="center" style="padding:22px 12px 0 12px;' + letur + 'font-size:13px;line-height:1.6;color:#7189ac;">'
@@ -1172,6 +1239,6 @@ function skyrsluTexti_(s) {
         + (erTala_(p.ahorf) ? tolfTala_(p.ahorf) + ' áhorf' : 'engin gögn') + (slod ? '\n  ' + slod : ''));
     });
   }
-  linur.push('', 'Sjá alla tölfræðina: ' + TOLFRAEDI, '', 'Kveðja,', 'Tveir');
+  linur.push('', 'Skýrslan fylgir líka með sem PDF.', '', 'Kveðja,', 'Tveir');
   return linur.join('\n');
 }
