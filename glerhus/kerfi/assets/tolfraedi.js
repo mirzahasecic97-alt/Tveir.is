@@ -12,6 +12,7 @@
 import { gogn, el, fylla, vardaHlid, teiknaHaus, geymt, geyma, tolu, erEnska } from './portal.js';
 import { opnaSendingu } from './tolfraedi-senda.js';
 import { opnaSkjaskot } from './tolfraedi-skjaskot.js';
+import { opnaNyjaSkyrslu } from './tolfraedi-ny.js';
 import { sendingarHluti, fyrriNetfong } from './tolfraedi-sendingar.js';
 
 const ek = await vardaHlid({ badir: true });
@@ -722,6 +723,13 @@ async function start() {
               const s = document.getElementById('senda-skyrslu');
               if (s) { s.scrollIntoView({ behavior: 'smooth', block: 'start' }); const b = s.querySelector('.tf-ss-val'); if (b) b.focus({ preventScroll: true }); }
             } }, [el('span', { 'aria-hidden': 'true', texti: '✉ ' }), document.createTextNode('Senda skýrslu')])
+          : null,
+        /* Yfirlitið: ein skýrsla á hvaða fyrirtæki sem er */
+        yfirlit
+          ? el('button', { type: 'button', class: 'btn tf-senda', onclick: () => opnaNyjaSkyrslu({
+              g, ek, fyrirtaekin: fyrirtaekin.slice(),
+              nyttFyrirtaeki: (f) => { if (!fyrirtaekin.some((x) => x.id === f.id)) fyrirtaekin.push(f); teiknaYfirlit(); }
+            }) }, [el('span', { 'aria-hidden': 'true', texti: '✉ ' }), document.createTextNode('Ný skýrsla')])
           : null,
         admin && fid && fyrirtaekin.length > 1
           ? el('label', { class: 'pyfir tf-velja', style: 'margin:0' }, [

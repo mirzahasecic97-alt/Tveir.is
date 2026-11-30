@@ -61,7 +61,8 @@ async function undirbua(skra) {
   return { gerd: 'image/jpeg', gogn: gogn.slice(gogn.indexOf(',') + 1), slod };
 }
 
-export async function opnaSkjaskot({ g, ek, fid, fyrirtaeki, fyrri, eftirSendingu }) {
+/* handvirkt: byrja á að skrifa tölurnar inn sjálf, án skjáskota */
+export async function opnaSkjaskot({ g, ek, fid, fyrirtaeki, fyrri, eftirSendingu, handvirkt }) {
   const stofa = (ek && ek.stofa) || null;
   const snid = stofuSnid(stofa);
 
@@ -165,6 +166,8 @@ export async function opnaSkjaskot({ g, ek, fid, fyrirtaeki, fyrri, eftirSending
         el('div', { class: 'ts-hluti' }, [el('label', { class: 'ts-midi', for: 'sk-lysing', texti: 'Um hvað eru tölurnar? (valfrjálst)' }), lysingReitur]),
         inntak, svaedi, myndalisti, villaSkref1, stada,
         el('p', { class: 'skyring', texti: 'Myndirnar fara bara til gervigreindarinnar sem þið tengduð og eru ekki vistaðar.' }),
+        el('button', { type: 'button', class: 'sk-tengill', texti: 'Eða skrifaðu tölurnar inn sjálf',
+          onclick: () => { if (!lesiNu) skref2({ handvirkt: true, midlar: [], faerslur: [] }); } }),
         el('div', { class: 'ts-hnappar' }, [el('button', { type: 'button', class: 'btn btn--ghost', texti: 'Hætta við', onclick: () => d.close() }), lesaHn])
       ])
     ]);
@@ -183,7 +186,7 @@ export async function opnaSkjaskot({ g, ek, fid, fyrirtaeki, fyrri, eftirSending
      ------------------------------------------------------------------ */
   async function skref2(svar) {
     nidurstada = svar;
-    fylla(kort, [haus('Farðu yfir tölurnar'), el('p', { class: 'tomt', texti: 'Sæki viðtakendur' })]);
+    fylla(kort, [haus(svar.handvirkt ? 'Skrifaðu tölurnar' : 'Farðu yfir tölurnar'), el('p', { class: 'tomt', texti: 'Sæki viðtakendur' })]);
     let notendur = [], notendaVilla = null;
     try { notendur = await g.notendur(); } catch (e) { notendur = []; notendaVilla = e.message || 'Náði ekki í viðtakendur.'; }
     const vidskiptavinir = (notendur || []).filter((n) => n.fyrirtaeki_id === fid && n.hlutverk === 'vidskiptavinur' && n.netfang);
@@ -210,8 +213,19 @@ export async function opnaSkjaskot({ g, ek, fid, fyrirtaeki, fyrri, eftirSending
       });
       return el('label', { class: 'sk-reitur', for: id }, [el('span', { texti: merki }), inp]);
     };
-    const midlaBlokkir = midlar.map((m, i) => el('fieldset', { class: 'sk-midill' }, [
-      el('legend', { texti: (MIDLAR_HEITI[m.midill] || 'Miðill') + (m.reikningur ? ' ' + m.reikningur : '') }),
+    /* Miðlarnir: í handvirkum ham má velja miðil, bæta við og taka út */
+    const midlaSvid = el('div', { class: 'sk-midlar' });
+    const midilsHaus = (m, i) => {
+      if (!svar.handvirkt) return el('legend', { texti: (MIDLAR_HEITI[m.midill] || 'Miðill') + (m.reikningur ? ' ' + m.reikningur : '') });
+      const val = el('select', { class: 'sk-midill__val', 'aria-label': 'Miðill ' + (i + 1),
+        onchange: (e) => { m.midill = e.target.value; uppfaera(); } },
+        Object.keys(MIDLAR_HEITI).map((k) => el('option', { value: k, selected: k === m.midill, texti: MIDLAR_HEITI[k] })));
+      return el('legend', { class: 'sk-midill__haus' }, [val,
+        midlar.length > 1 ? el('button', { type: 'button', class: 'sk-tengill', texti: 'Taka út',
+          onclick: () => { midlar.splice(i, 1); teiknaMidla(); uppfaera(); } }) : null]);
+    };
+    const teiknaMidla = () => fylla(midlaSvid, midlar.map((m, i) => el('fieldset', { class: 'sk-midill' }, [
+      midilsHaus(m, i),
       el('div', { class: 'sk-reitir' }, ADAL.map(([k, h]) => reitur('sk-' + i + '-' + k, h, m[k], (v) => {
         const n = lesaTolu(v, k === 'fylgjendur_breyting'); m[k] = n === undefined ? null : n; return n;
       }, k === 'fylgjendur_breyting' ? { inputmode: 'text' } : null))),
@@ -223,7 +237,11 @@ export async function opnaSkjaskot({ g, ek, fid, fyrirtaeki, fyrri, eftirSending
           const n = lesaTolu(v); m[k] = n === undefined ? null : n; return n;
         })))
       ])
-    ]));
+    ])));
+    teiknaMidla();
+    const naestiMidill = () => Object.keys(MIDLAR_HEITI).find((k) => !midlar.some((m) => m.midill === k)) || 'annad';
+    const baetaMidli = svar.handvirkt && el('button', { type: 'button', class: 'sk-tengill', texti: '+ Bæta við miðli',
+      onclick: () => { if (midlar.length < 6) { midlar.push({ midill: naestiMidill(), reikningur: null }); teiknaMidla(); uppfaera(); } } });
 
     const faerslulisti = faerslur.length ? el('div', { class: 'ts-hluti' }, [
       el('label', { class: 'ts-afrit' }, [
@@ -289,18 +307,23 @@ export async function opnaSkjaskot({ g, ek, fid, fyrirtaeki, fyrri, eftirSending
         fyrirtaeki, nofn: nofnValdra(), merkiTexti: merkiReitur.value.trim() || 'Tölfræði', inngangur: '',
         inngangsTexti: inngangsReitur.value.trim() || 'Hér eru nýjustu tölurnar af samfélagsmiðlunum ykkar.',
         fyrriHeiti: 'tímabilið á undan', tolur: { midlar: listi, samtals }, ord: ordReitur.value.trim(),
-        myndbond: mb, myndbondTitill: fyrirsognFaerslna, breytingarPr, aukatolur, snid, samanburdur: false
+        myndbond: mb, myndbondTitill: fyrirsognFaerslna, breytingarPr, aukatolur, snid, samanburdur: false, slepptaTomum: true
       };
     };
 
+    /* Engin tala í neinum reit og engin færsla með: ekkert að senda */
+    const harTolur = () => midlar.some((m) => ADAL.concat(AUKA).some(([k]) => erTala(m[k])))
+      || (medFaerslur && faerslur.some((p) => p.med && String(p.titill || '').trim() && (erTala(p.ahorf) || erTala(p.likes) || erTala(p.athugasemdir) || erTala(p.deilingar))));
     let bid, sendir = false;
     const uppfaera = () => {
       clearTimeout(bid);
       bid = setTimeout(() => { forsyn.srcdoc = postHtml(gogn()); }, 150);
       if (sendir) return;
       const fjoldi = valdir.size + (afrit ? 1 : 0);
-      sendaHn.disabled = fjoldi === 0;
-      sendaHn.textContent = fjoldi ? 'Senda á ' + (fjoldi === 1 ? '1 viðtakanda' : fjoldi + ' viðtakendur') : 'Veldu viðtakanda';
+      const tolur = harTolur();
+      sendaHn.disabled = fjoldi === 0 || !tolur;
+      sendaHn.textContent = !tolur ? 'Skrifaðu að minnsta kosti eina tölu'
+        : fjoldi ? 'Senda á ' + (fjoldi === 1 ? '1 viðtakanda' : fjoldi + ' viðtakendur') : 'Veldu viðtakanda';
     };
 
     const vidtakendur = vidskiptavinir.length
@@ -315,26 +338,30 @@ export async function opnaSkjaskot({ g, ek, fid, fyrirtaeki, fyrri, eftirSending
         : el('p', { class: 'skyring', texti: 'Enginn viðskiptavinur er skráður hjá ' + fyrirtaeki + '. Skrifaðu netfang hér fyrir neðan, eða sendu afrit á þig til að sjá póstinn.' });
     const annad = netfangaReitur(valdir, () => uppfaera(), 10, fyrri, vidskiptavinir.map((n) => String(n.netfang).toLowerCase()));
 
-    const athugid = [
+    const athugid = svar.handvirkt
+      ? 'Skrifaðu tölurnar inn. Reitir sem eru auðir fara ekki í póstinn.'
+      : [
       'Lesið af ' + (myndir.length === 1 ? '1 skjáskoti' : myndir.length + ' skjáskotum') + '. Gervigreind getur lesið vitlaust, berðu tölurnar saman við myndirnar áður en þú sendir.',
       svar.oljost ? String(svar.oljost) : '',
       svar.synidaemi ? 'Sýnidæmi: þetta eru tilbúnar tölur, ekki lesnar af myndunum.' : ''
     ].filter(Boolean).join(' ');
+    const fyrsti = svar.handvirkt ? 'Skrifaðu tölurnar' : 'Farðu yfir tölurnar';
 
     fylla(kort, [
-      haus('Farðu yfir tölurnar'),
+      haus(fyrsti),
       el('div', { class: 'ts-grind' }, [
         el('div', { class: 'ts-val' }, [
           el('p', { class: 'sk-athugid', texti: athugid }),
           el('ul', { class: 'sk-myndir sk-myndir--litlar' }, myndir.map((m) => el('li', { class: 'sk-mynd' }, [
             el('a', { href: m.slod, target: '_blank', rel: 'noopener', title: 'Opna myndina' }, [el('img', { src: m.slod, alt: m.nafn })])
           ]))),
-          ...midlaBlokkir,
+          midlaSvid,
+          baetaMidli || null,
           faerslulisti,
           el('div', { class: 'ts-hluti' }, [el('label', { class: 'ts-midi', for: 'sk-merki', texti: 'Merkið efst' }), merkiReitur]),
           el('div', { class: 'ts-hluti' }, [el('label', { class: 'ts-midi', for: 'sk-inngangur', texti: 'Inngangur' }), inngangsReitur]),
           el('div', { class: 'ts-hluti' }, [el('label', { class: 'ts-midi', for: 'sk-ord', texti: 'Orð frá ykkur' }), ordReitur,
-            el('p', { class: 'skyring', texti: 'Drög frá gervigreind. Lestu þau yfir og breyttu áður en þú sendir.' })]),
+            svar.handvirkt ? null : el('p', { class: 'skyring', texti: 'Drög frá gervigreind. Lestu þau yfir og breyttu áður en þú sendir.' })]),
           el('div', { class: 'ts-hluti' }, [el('label', { class: 'ts-midi', for: 'sk-efni', texti: 'Efni póstsins' }), efnisReitur]),
           el('div', { class: 'ts-hluti' }, [el('span', { class: 'ts-midi', texti: 'Til' }), vidtakendur,
             ek && ek.netfang ? el('label', { class: 'ts-afrit' }, [
@@ -357,7 +384,7 @@ export async function opnaSkjaskot({ g, ek, fid, fyrirtaeki, fyrri, eftirSending
       if (sendir || !annad.baetaInnslaetti()) return;
       const netfong = [...valdir];
       if (afrit && ek && ek.netfang && !netfong.includes(ek.netfang)) netfong.push(ek.netfang);
-      if (!netfong.length || sendir) return;
+      if (!netfong.length || sendir || !harTolur()) return;
       sendir = true;
       sendaHn.disabled = true; sendaHn.textContent = 'Sendi…'; villa.hidden = true;
       try {
@@ -383,5 +410,5 @@ export async function opnaSkjaskot({ g, ek, fid, fyrirtaeki, fyrri, eftirSending
     });
   }
 
-  skref1();
+  if (handvirkt) skref2({ handvirkt: true, midlar: [], faerslur: [] }); else skref1();
 }

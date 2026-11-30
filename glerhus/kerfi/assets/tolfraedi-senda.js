@@ -127,7 +127,7 @@ export function sjalfgefinOrd(tolur, fyrriHeiti) {
    inngangsTexti kemur í stað "Hér eru tölurnar ...", breytingarPr eru
    prósentur sem stóðu á skjáskotinu, aukatolur bætast við í töflu og
    myndbondTitill er fyrirsögnin yfir myndböndunum eða færslunum. */
-export function postHtml({ fyrirtaeki, nofn, merkiTexti, inngangur, fyrriHeiti, tolur, ord, myndbond, snid, inngangsTexti, breytingarPr, aukatolur, myndbondTitill, samanburdur }) {
+export function postHtml({ fyrirtaeki, nofn, merkiTexti, inngangur, fyrriHeiti, tolur, ord, myndbond, snid, inngangsTexti, breytingarPr, aukatolur, myndbondTitill, samanburdur, slepptaTomum }) {
   const st = snid || stofuSnid(null);
   const L = "font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;";
   const H = "font-family:'Inter Tight',Inter,-apple-system,'Segoe UI',Arial,sans-serif;letter-spacing:-.02em;";
@@ -157,10 +157,14 @@ export function postHtml({ fyrirtaeki, nofn, merkiTexti, inngangur, fyrriHeiti, 
   }
   const bPr = breytingarPr || {};
   const b2 = (k) => (erTala(t[k]) && erTala(bPr[k]) ? breytingUrPr(Number(bPr[k]), fyrriHeiti) : breyting(t[k], t[k + '_fyrri'], fyrriHeiti));
-  const reitir = '<tr>' + reitur('Áhorf', tala(t.ahorf), b2('ahorf'))
-    + reitur('Náð', tala(t.nadir), b2('nadir')) + '</tr><tr>'
-    + reitur('Samskipti', tala(t.samskipti), b2('samskipti'))
-    + reitur('Fylgjendur', tala(t.fylgjendur_lok), fb) + '</tr>';
+  /* slepptaTomum (skýrsla úr skjáskoti eða skrifuð inn): reitir án tölu fara ekki í póstinn */
+  const reitaListi = [['Áhorf', tala(t.ahorf), b2('ahorf')], ['Náð', tala(t.nadir), b2('nadir')],
+    ['Samskipti', tala(t.samskipti), b2('samskipti')], ['Fylgjendur', tala(t.fylgjendur_lok), fb]]
+    .filter(([, gildi]) => !slepptaTomum || gildi);
+  let reitir = '';
+  for (let i = 0; i < reitaListi.length; i += 2) {
+    reitir += '<tr>' + reitur(...reitaListi[i]) + (reitaListi[i + 1] ? reitur(...reitaListi[i + 1]) : '<td width="50%" style="padding:6px;"></td>') + '</tr>';
+  }
 
   const sula = (gildi, haest, litur) => {
     const v = erTala(gildi) ? Number(gildi) : 0;
@@ -258,11 +262,12 @@ export function postHtml({ fyrirtaeki, nofn, merkiTexti, inngangur, fyrriHeiti, 
     + '</table></td></tr></table></body></html>';
 }
 
-export function postTexti({ fyrirtaeki, nofn, inngangur, fyrriHeiti, tolur, ord, myndbond, snid, inngangsTexti, breytingarPr, aukatolur, myndbondTitill }) {
+export function postTexti({ fyrirtaeki, nofn, inngangur, fyrriHeiti, tolur, ord, myndbond, snid, inngangsTexti, breytingarPr, aukatolur, myndbondTitill, slepptaTomum }) {
   const st = snid || stofuSnid(null);
   const t = tolur.samtals;
   const bPr = breytingarPr || {};
   const lina = (h, k) => {
+    if (slepptaTomum && !tala(t[k])) return null;
     const b = erTala(t[k]) && erTala(bPr[k]) ? breytingUrPr(Number(bPr[k]), fyrriHeiti) : breyting(t[k], t[k + '_fyrri'], fyrriHeiti);
     return h + ': ' + (tala(t[k]) || 'engin gögn') + (b ? ' (' + b.texti + ')' : '');
   };
@@ -270,10 +275,10 @@ export function postTexti({ fyrirtaeki, nofn, inngangur, fyrriHeiti, tolur, ord,
   const mb = (myndbond || []).filter(mbMed);
   return [n.length === 1 ? 'Hæ ' + n[0] + ',' : 'Hæ,', '', inngangsTexti || ('Tölfræði ' + fyrirtaeki + ' ' + inngangur + ':'), '',
     lina('Áhorf', 'ahorf'), lina('Náð', 'nadir'), lina('Samskipti', 'samskipti'),
-    'Fylgjendur: ' + (tala(t.fylgjendur_lok) || 'engin gögn'),
+    slepptaTomum && !tala(t.fylgjendur_lok) ? null : 'Fylgjendur: ' + (tala(t.fylgjendur_lok) || 'engin gögn'),
     ...((aukatolur || []).filter((x) => x && x.heiti && erTala(x.gildi)).map((x) => x.heiti + ': ' + tala(x.gildi))),
     ...(mb.length ? ['', (myndbondTitill || 'Myndböndin') + ':'].concat(mb.map((m) => '• ' + m.titill + (erTala(m.ahorf) ? ': ' + tala(m.ahorf) + ' áhorf' : ''))) : []),
-    ord ? '\n' + ord : '', '', 'Skýrslan fylgir líka með sem PDF.', '', 'Kveðja,', st.nafn].join('\n');
+    ord ? '\n' + ord : '', '', 'Skýrslan fylgir líka með sem PDF.', '', 'Kveðja,', st.nafn].filter((x) => x !== null).join('\n');
 }
 
 /* ------------------------------------------------------------------

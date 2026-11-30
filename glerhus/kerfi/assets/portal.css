@@ -1667,6 +1667,11 @@ button.uv__titill:hover { color: var(--acc); }
 .sk-athugid { font-size: 13.5px; line-height: 1.5; color: #7a4b00; background: #fff6e0; border-radius: 12px; padding: 10px 12px; }
 .sk-midill { border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px 12px; margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .sk-midill legend { font: 600 14px/1.2 var(--f-head); color: var(--ink); padding: 0 6px; }
+.sk-midlar { display: flex; flex-direction: column; gap: 12px; }
+.sk-midill__haus { display: flex; align-items: center; gap: 12px; }
+.sk-midill__val { font: 600 14px/1.2 var(--f-head); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; background: transparent; }
+.tf-ny { width: min(640px, calc(100vw - 24px)); }
+.tf-ny .ts-kort { display: flex; flex-direction: column; gap: 14px; }
 .sk-reitir { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .sk-reitur { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--soft); min-width: 0; }
 .sk-tala { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); font: 500 15px/1.3 var(--f-body); color: var(--ink); font-variant-numeric: tabular-nums; }
