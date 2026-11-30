@@ -403,7 +403,7 @@ function anTakkaTexti_(texti) {
 
 function pdfNafn_(efni) {
   const n = String(efni || 'Skýrsla').replace(/[\\/:*?"<>|\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
-  return (n || 'Skýrsla') + '.pdf';
+  return (n.replace(/[.\s]+$/, '') || 'Skýrsla') + '.pdf';
 }
 
 /* Myndir í <img src="https://..."> settar inn sem data: slóðir */
