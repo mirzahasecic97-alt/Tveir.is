@@ -14,17 +14,19 @@
 (function () {
   'use strict';
 
+  /* GTA þemað (naeturborg) tekið út 30. nóv 2026 að ósk Mirza. Stílarnir eru
+     enn í themu.css og samraemi.css; til að fá það aftur: bæta línunni við:
+     naeturborg: { heiti: 'GTA', en: 'GTA', hetja: 'assets/img/themu/okkur-gta.jpg' } */
   var THEMU = {
-    venjulegt:  { heiti: 'Venjulegt', en: 'Classic' },
-    naeturborg: { heiti: 'GTA', en: 'GTA', hetja: 'assets/img/themu/okkur-gta.jpg' }
+    venjulegt:  { heiti: 'Venjulegt', en: 'Classic' }
   };
-  var SJALFGEFID = 'naeturborg';
+  var SJALFGEFID = 'venjulegt';
 
   /* Dæmi: { thema: 'naeturborg', fra: '2026-11-19', til: '2026-12-03' } */
   var DAGSKRA = [];
 
   /* Á að sýna þemavalið neðst í horninu? */
-  var SYNA_VAL = true;
+  var SYNA_VAL = false;
 
   var html = document.documentElement;
   var val = null;
