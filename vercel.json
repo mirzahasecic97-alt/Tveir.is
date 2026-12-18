@@ -33,6 +33,11 @@
       "permanent": true
     },
     {
+      "source": "/bs",
+      "destination": "/bs/",
+      "permanent": true
+    },
+    {
       "source": "/glerhusid",
       "destination": "/glerhusid/",
       "permanent": false
