@@ -112,40 +112,46 @@ async function start() {
       if (!erFelagasida(ek) || !harEigendur(fyrirtaekin)) return null;
       const stjornendur = (hlad[4] || []).filter((n) => n.hlutverk === 'admin');
       const fyrKort = new Map(fyrirtaekin.map((f) => [f.id, f]));
+      /* Reiðufé (reidufe) er utan launa og utan hlutar félagsins */
       const hopur = (r) => {
+        if (r.reidufe) return 'reidufe';
         const f = r.fyrirtaeki_id ? fyrKort.get(r.fyrirtaeki_id) : null;
         if (!f) return 'omerkt';
         if (f.saman === true) return 'saman';
         return f.eigandi_id || 'omerkt';
       };
       const flokkur = (k) => reiknivel(sam.filter((r) => hopur(r) === k), auka.filter((r) => hopur(r) === k));
+      const reidufe = flokkur('reidufe');
       const saman = flokkur('saman');
       const eigid = flokkur(ek.id);
       const annar = ek.felagi ? null : (stjornendur.find((n) => n.id !== ek.id) || null);
       const annarsEigid = annar ? flokkur(annar.id) : null;
       /* Ómerkt: allt sem er hvorki Saman né á einhvern stjórnanda */
       const omerkt = ek.felagi ? null : reiknivel(
-        sam.filter((r) => { const k = hopur(r); return k !== 'saman' && !stjornendur.some((n) => n.id === k); }),
-        auka.filter((r) => { const k = hopur(r); return k !== 'saman' && !stjornendur.some((n) => n.id === k); }));
+        sam.filter((r) => { const k = hopur(r); return k !== 'saman' && k !== 'reidufe' && !stjornendur.some((n) => n.id === k); }),
+        auka.filter((r) => { const k = hopur(r); return k !== 'saman' && k !== 'reidufe' && !stjornendur.some((n) => n.id === k); }));
       const an = (v, m) => (v ? pAn(pPlus(v.fastI(m), v.aukaI(m))) : 0);
       const fjoldi = Math.max(stjornendur.length, 1);
       const LAUN = 1 - HLUTUR_FELAGSINS;
       /* Einn mánuður í heilum krónum: laun, félagið og ómerkt leggjast saman */
       const manudur = (m) => {
-        const S = an(saman, m), Eg = an(eigid, m), Ha = an(annarsEigid, m), U = an(omerkt, m);
+        const S = an(saman, m), Eg = an(eigid, m), Ha = an(annarsEigid, m), U = an(omerkt, m), R = an(reidufe, m);
         const hlutar = [LAUN * Eg + LAUN * S / fjoldi];
         if (annar) hlutar.push(LAUN * Ha + LAUN * S / fjoldi);
         if (!ek.felagi) hlutar.push(HLUTUR_FELAGSINS * (S + Eg + Ha), U);
+        hlutar.push(R);
         const h = heilarKronur(hlutar);
         return {
           eg: h[0], hann: annar ? h[1] : 0,
           felag: ek.felagi ? 0 : h[annar ? 2 : 1], omerkt: ek.felagi ? 0 : h[annar ? 3 : 2],
+          reidufe: h[h.length - 1],
           heild: h.reduce((t, x) => t + x, 0),
           eigidEg: Math.round(Eg), saman: Math.round(S)
         };
       };
       const arid = () => { let t = 0; for (let i = 0; i < 12; i++) { const m = mk(NU_AR, i); if (m <= NU_MAN) t += manudur(m).eg; } return t; };
-      return { annar, manudur, arid, LAUN, fjoldi };
+      const erReidufe = sam.some((r) => r.reidufe) || auka.some((r) => r.reidufe);
+      return { annar, manudur, arid, LAUN, fjoldi, erReidufe };
     })();
     const fornafn = (n) => String((n && (n.nafn || n.netfang)) || '').split(' ')[0];
     const talaKr = (klasi, merki, upphaed, undir) => el('div', { class: klasi }, [
@@ -195,12 +201,14 @@ async function start() {
               + ' af sameiginlegum (' + kronur(n0.saman) + ')'),
             skipting.annar ? talaKr('', fornafn(skipting.annar) + ': laun', n0.hann, 'greiðist í ' + manHeiti(NAESTI)) : null,
             ek.felagi ? null : talaKr('', 'Félagið fær (' + pr(HLUTUR_FELAGSINS) + ')', n0.felag, 'af öllum merktum tekjum'),
+            skipting.erReidufe ? talaKr('', 'Reiðufé, utan launa', n0.reidufe,
+              'greitt í reiðufé, ekki í launum né hlut félagsins') : null,
             ek.felagi ? null : talaKr('', 'Heildin saman', n0.heild,
               'allt sem greiðist í ' + manHeiti(NAESTI) + (n0.omerkt ? ', þar af ómerkt ' + kronur(n0.omerkt) : '')),
             talaKr('', 'Þín laun á árinu ' + NU_AR, skipting.arid(), 'komið inn hjá þér til þessa')
           ]),
           el('p', { class: 'skyring', style: 'margin-top:10px',
-            texti: 'Allar tölur í þessum hluta eru án VSK. ' + pr(HLUTUR_FELAGSINS) + ' af hverri sölu fer til félagsins og afgangurinn eru laun. Hver á hvern er merkt á Félagar.' })
+            texti: 'Allar tölur í þessum hluta eru án VSK. ' + pr(HLUTUR_FELAGSINS) + ' af hverri sölu fer til félagsins og afgangurinn eru laun. Reiðufé er utan launa. Hver á hvern er merkt á Félagar.' })
         ]);
       })() : null,
 
@@ -261,7 +269,8 @@ async function start() {
                     el('div', { class: 'task__undir' }, [
                       s.thjonusta ? el('span', { texti: s.thjonusta }) : null,
                       el('span', { texti: 'frá ' + manStutt(s.hefst) + (s.lykur ? ' til ' + manStutt(s.lykur) : '') }),
-                      s.vsklaust ? el('span', { texti: 'Ekkert VSK' }) : null
+                      s.vsklaust ? el('span', { texti: 'Ekkert VSK' }) : null,
+                      s.reidufe ? el('span', { texti: 'Reiðufé' }) : null
                     ])
                   ]),
                   el('div', { class: 'task__hofn' }, [
@@ -302,7 +311,8 @@ async function start() {
                       a.vidskiptavinur ? el('span', { texti: a.vidskiptavinur }) : null,
                       el('span', { texti: manHeiti(String(a.dags).slice(0, 7)) + ' ' + String(a.dags).slice(0, 4)
                         + ', greiðist í ' + manHeiti(naestiMan(String(a.dags).slice(0, 7), 1)) }),
-                      a.vsklaust ? el('span', { texti: 'Ekkert VSK' }) : null
+                      a.vsklaust ? el('span', { texti: 'Ekkert VSK' }) : null,
+                      a.reidufe ? el('span', { texti: 'Reiðufé' }) : null
                     ])
                   ]),
                   el('div', { class: 'task__hofn' }, [
@@ -523,17 +533,20 @@ async function start() {
     const hefst = el('input', { type: 'month', value: s.hefst || NU_MAN });
     const lykur = el('input', { type: 'month', value: s.lykur || '' });
     const fyr = fyrirtaekisVal(s, vid);
+    const reidufe = hak(s.reidufe);
     spjald(s.id ? 'Samningur' : 'Nýr samningur', [
       reitur('Viðskiptavinur', vid), fyrirtaekin.length || ek.felagi ? fyr.node : null, reitur('Þjónusta', thj),
       upp.node,
-      el('div', { class: 'field-row' }, [reitur('Hefst', hefst), reitur('Lýkur (valfrjálst)', lykur)])
+      el('div', { class: 'field-row' }, [reitur('Hefst', hefst), reitur('Lýkur (valfrjálst)', lykur)]),
+      tikk('Greitt í reiðufé (utan launa)', reidufe)
     ], async () => {
       if (!vid.value.trim()) { vid.focus(); return false; }
       const { upphaed: u, vsklaust } = upp.ut();
       if (!u) { upp.inn.focus(); return false; }
       await g.vistaBokhald('samningar', {
         ...(s.id ? { id: s.id } : {}), vidskiptavinur: vid.value.trim(), thjonusta: thj.value.trim() || null,
-        upphaed: u, vsklaust, hefst: hefst.value || NU_MAN, lykur: lykur.value || null, ...fyr.ut()
+        upphaed: u, vsklaust, hefst: hefst.value || NU_MAN, lykur: lykur.value || null, ...fyr.ut(),
+        ...(reidufe.checked || s.reidufe ? { reidufe: reidufe.checked } : {})
       });
     }, s.id ? () => g.eydaBokhald('samningar', s.id) : null);
   }
@@ -548,19 +561,22 @@ async function start() {
       el('option', { value: 'kannski', selected: a.stada === 'kannski', texti: 'Kannski' })
     ]);
     const greitt = hak(a.greitt);
+    const reidufe = hak(a.reidufe);
     const fyr = fyrirtaekisVal(a, vid);
     spjald(a.id ? 'Aukaverkefni' : 'Nýtt aukaverkefni', [
       reitur('Verkefni', heiti), reitur('Viðskiptavinur', vid), fyrirtaekin.length || ek.felagi ? fyr.node : null,
       upp.node,
       el('div', { class: 'field-row' }, [reitur('Dagsetning', dags), reitur('Staða', stada)]),
-      tikk('Greitt', greitt)
+      tikk('Greitt', greitt),
+      tikk('Greitt í reiðufé (utan launa)', reidufe)
     ], async () => {
       if (!heiti.value.trim()) { heiti.focus(); return false; }
       const { upphaed: u, vsklaust } = upp.ut();
       if (!u) { upp.inn.focus(); return false; }
       await g.vistaBokhald('aukaverkefni', {
         ...(a.id ? { id: a.id } : {}), heiti: heiti.value.trim(), vidskiptavinur: vid.value.trim() || null,
-        upphaed: u, vsklaust, dags: dags.value || idag(), stada: stada.value, greitt: greitt.checked, ...fyr.ut()
+        upphaed: u, vsklaust, dags: dags.value || idag(), stada: stada.value, greitt: greitt.checked, ...fyr.ut(),
+        ...(reidufe.checked || a.reidufe ? { reidufe: reidufe.checked } : {})
       });
     }, a.id ? () => g.eydaBokhald('aukaverkefni', a.id) : null);
   }

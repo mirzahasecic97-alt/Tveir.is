@@ -85,6 +85,11 @@ async function start() {
 
     const hopur = (r) => {
       const f = r.fyrirtaeki_id ? fyrKort.get(r.fyrirtaeki_id) : null;
+      /* Reiðufé er utan launa og utan hlutar félagsins: sér dálkur */
+      if (r.reidufe) {
+        if (felagi && !(f && (f.saman === true || f.eigandi_id === ek.id))) return null;
+        return 'reidufe';
+      }
       if (felagi) {
         /* Bara Saman og hans eigið. Allt annað er hunsað, aldrei reiknað. */
         if (!f) return null;
@@ -96,7 +101,7 @@ async function start() {
       return f.eigandi_id && felagaId.has(f.eigandi_id) ? f.eigandi_id : 'omerkt';
     };
 
-    const lyklar = ['saman', ...felagar.map((n) => n.id)].concat(felagi ? [] : ['omerkt']);
+    const lyklar = ['saman', ...felagar.map((n) => n.id)].concat(felagi ? [] : ['omerkt'], ['reidufe']);
     const hopar = {};
     lyklar.forEach((k) => { hopar[k] = { sam: [], auka: [] }; });
     sam.forEach((r) => { const k = hopur(r); if (k && hopar[k]) hopar[k].sam.push(r); });
@@ -108,6 +113,7 @@ async function start() {
       manudur[k] = (m) => pPlus(fastI(m), aukaI(m));
     }
     const omerktFjoldi = felagi ? 0 : hopar.omerkt.sam.length + hopar.omerkt.auka.length;
+    const erReidufe = hopar.reidufe.sam.length + hopar.reidufe.auka.length > 0;
 
     /* Helmingur af Saman í heilum krónum. Tveir stjórnendur: sá með lægra
        auðkenni fær krónuna sem stendur út af, svo helmingarnir leggjast saman
@@ -135,9 +141,10 @@ async function start() {
          Ómerkt leggjast saman í Samtals. */
       const exS = gildi[0];
       const exE = felagar.map((n, i) => gildi[1 + i]);
+      const exR = gildi[lyklar.indexOf('reidufe')];
       const launEx = exE.map((e) => LAUN * e + LAUN * exS / fjoldi);
-      const hk = heilarKronur(felagi ? launEx
-        : launEx.concat([HLUTUR_FELAGSINS * (exS + summa(exE)), gildi[gildi.length - 1]]));
+      const hk = heilarKronur(felagi ? launEx.concat([exR])
+        : launEx.concat([HLUTUR_FELAGSINS * (exS + summa(exE)), gildi[lyklar.indexOf('omerkt')], exR]));
       const laun = new Map(felagar.map((n, i) => [n.id, hk[i]]));
       return {
         saman,
@@ -145,10 +152,11 @@ async function start() {
         laun: (id) => laun.get(id) || 0,
         felag: felagi ? 0 : hk[felagar.length],
         omerkt: felagi ? 0 : hk[felagar.length + 1],
+        reidufe: hk[hk.length - 1],
         samtals: summa(h)
       };
     }
-    return { felagar, rodMan: (m) => rod(nakvaemt(m)), rodAr: (ar) => rod(nakvaemtAr(ar)), omerktFjoldi };
+    return { felagar, rodMan: (m) => rod(nakvaemt(m)), rodAr: (ar) => rod(nakvaemtAr(ar)), omerktFjoldi, erReidufe };
   }
 
   /* ------------------------------------------------------------------
@@ -177,7 +185,7 @@ async function start() {
       r ? tolurEfst(r) : null,
       r ? el('p', { class: 'skyring', style: 'margin-top:10px',
         texti: 'Allar tölur án VSK. Laun eru ' + pr(LAUN) + ' af eigin og jafn hlutur af ' + pr(LAUN) + ' af Saman. '
-          + 'Félagið fær ' + pr(HLUTUR_FELAGSINS) + ' af öllu. Kannski er ekki talið með.' }) : null,
+          + 'Félagið fær ' + pr(HLUTUR_FELAGSINS) + ' af öllu nema reiðufé. Reiðufé er utan launa. Kannski er ekki talið með.' }) : null,
 
       r ? manadaTafla(r) : null,
       r && r.omerktFjoldi ? omerktSkyring(r) : null,
@@ -209,6 +217,8 @@ async function start() {
        el('span', { texti: 'Saman' }), document.createTextNode(' ' + kr(n0.saman))]));
     if (!felagi) born.push(tala('', [el('span', { texti: 'Félagið' }), document.createTextNode(' (' + pr(HLUTUR_FELAGSINS) + ')' + greidist)], n0.felag,
       [el('span', { texti: 'af öllum merktum tekjum' })]));
+    if (r.erReidufe) born.push(tala('', [el('span', { texti: 'Reiðufé' }), document.createTextNode(greidist)], n0.reidufe,
+      [el('span', { texti: 'Utan launa og hlutar félagsins' })]));
     return el('dl', { class: 'tekjur bok__tolur', style: 'margin-top:4px' }, born);
   }
 
@@ -233,9 +243,11 @@ async function start() {
     if (!felagi) {
       dalkar.push({ heiti: 'Félagið', undir: pr(HLUTUR_FELAGSINS), fall: (x) => x.felag, feitt: true });
       dalkar.push({ heiti: 'Ómerkt', undir: 'Enginn eigandi', fall: (x) => x.omerkt });
+      if (r.erReidufe) dalkar.push({ heiti: 'Reiðufé', undir: 'Utan launa', fall: (x) => x.reidufe });
       dalkar.push({ heiti: 'Samtals', undir: 'Sama og Bókhald', fall: (x) => x.samtals, feitt: true });
     }
 
+    if (felagi && r.erReidufe) dalkar.push({ heiti: 'Reiðufé', undir: 'Utan launa', fall: (x) => x.reidufe });
     const arsalls = dalkar.map((d) => d.fall(r.rodAr(synaAr)));
     const radir = [];
     for (let i = 0; i < 12; i++) {
