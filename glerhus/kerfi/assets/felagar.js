@@ -1,8 +1,7 @@
 /* ==========================================================================
    Glerhúsið: félagar
    Tekjur eftir eiganda viðskiptavinarins. Hvert fyrirtæki á einn stjórnandi
-   (eigandi_id) eða það er Saman og skiptist jafnt. Hlutur hvers félaga í
-   mánuði er það sem hann á sjálfur plús helmingur af Saman.
+   (eigandi_id) eða það er Saman og skiptist jafnt á félagana.
 
    Sami reikningur og á Bókhaldi (bokreikningur.js): tölur á vinnumánuði,
    greitt mánuðinn á eftir, Kannski ekki talið með og VSK rofinn sá sami.
@@ -114,21 +113,10 @@ async function start() {
     const omerktFjoldi = felagi ? 0 : hopar.omerkt.sam.length + hopar.omerkt.auka.length;
     const erReidufe = lyklar.some((k) => k.startsWith('R:') && hopar[k].sam.length + hopar[k].auka.length > 0);
 
-    /* Helmingur af Saman í heilum krónum. Tveir stjórnendur: sá með lægra
-       auðkenni fær krónuna sem stendur út af, svo helmingarnir leggjast saman
-       í Saman. Sama regla hjá báðum, hvor sem skoðar. */
     const rodun = stjornendur.map((n) => String(n.id)).sort();
-    const helmingur = (id, saman) => (rodun.length === 2 && rodun.includes(String(id))
-      ? (rodun[0] === String(id) ? Math.ceil(saman / 2) : Math.floor(saman / 2))
-      : Math.round(saman / 2));
 
     /* Nákvæmar upphæðir dálkanna (í röð lyklanna) fyrir einn mánuð, eða ár */
     const nakvaemt = (m) => lyklar.map((k) => syna(manudur[k](m)));
-    const nakvaemtAr = (ar) => lyklar.map((k, i) => {
-      let t = 0;
-      for (let k2 = 0; k2 < 12; k2++) t += nakvaemt(mk(ar, k2))[i];
-      return t;
-    });
     /* Ein röð í heilum krónum: hlutarnir leggjast saman í samtöluna */
     const fjoldi = Math.max(rodun.length, 1);
     function rod(gildi) {
@@ -142,25 +130,39 @@ async function start() {
       const exE = felagar.map((n, i) => gildi[1 + i]);
       const exRS = gildi[lyklar.indexOf('R:saman')];
       const exRE = felagar.map((n) => gildi[lyklar.indexOf('R:' + n.id)]);
-      const launEx = exE.map((e) => LAUN * e + LAUN * exS / fjoldi);
+      /* Laun hvers félaga námunduð ein og sér, svo talan er sú sama hvor sem skoðar.
+         Félagið tekur krónuna sem stendur út af, svo röðin leggst saman í Samtals. */
+      const launR = exE.map((e) => Math.round(LAUN * e + LAUN * exS / fjoldi));
       /* Laun í reiðufé: eigið reiðufé og jafn hlutur af reiðufé Saman, ekkert til félagsins */
-      const reidEx = exRE.map((e) => e + exRS / fjoldi);
-      const hk = heilarKronur(felagi ? launEx.concat(reidEx)
-        : launEx.concat([HLUTUR_FELAGSINS * (exS + summa(exE)), gildi[lyklar.indexOf('omerkt')]], reidEx));
-      const laun = new Map(felagar.map((n, i) => [n.id, hk[i]]));
-      const iR = felagi ? felagar.length : felagar.length + 2;
-      const reid = new Map(felagar.map((n, i) => [n.id, hk[iR + i]]));
+      const reidR = exRE.map((e) => Math.round(e + exRS / fjoldi));
+      const omerkt = felagi ? 0 : Math.round(gildi[lyklar.indexOf('omerkt')]);
+      const samtals = summa(h);
+      const felag = felagi ? 0 : samtals - summa(launR) - summa(reidR) - omerkt;
+      const laun = new Map(felagar.map((n, i) => [n.id, launR[i]]));
+      const reid = new Map(felagar.map((n, i) => [n.id, reidR[i]]));
       return {
         saman,
         eigid: (id) => eigin.get(id) || 0,
         laun: (id) => laun.get(id) || 0,
         reid: (id) => reid.get(id) || 0,
-        felag: felagi ? 0 : hk[felagar.length],
-        omerkt: felagi ? 0 : hk[felagar.length + 1],
-        samtals: summa(h)
+        felag, omerkt, samtals
       };
     }
-    return { felagar, rodMan: (m) => rod(nakvaemt(m)), rodAr: (ar) => rod(nakvaemtAr(ar)), omerktFjoldi, erReidufe };
+    /* Árið: summa tólf námundaðra mánaða, svo dálkarnir leggjast saman í línuna Alls
+       og tölurnar eru þær sömu og á Bókhaldi */
+    function rodAr(ar) {
+      const radir = [];
+      for (let k2 = 0; k2 < 12; k2++) radir.push(rod(nakvaemt(mk(ar, k2))));
+      const sum = (f) => radir.reduce((t, x) => t + f(x), 0);
+      return {
+        saman: sum((x) => x.saman),
+        eigid: (id) => sum((x) => x.eigid(id)),
+        laun: (id) => sum((x) => x.laun(id)),
+        reid: (id) => sum((x) => x.reid(id)),
+        felag: sum((x) => x.felag), omerkt: sum((x) => x.omerkt), samtals: sum((x) => x.samtals)
+      };
+    }
+    return { felagar, rodMan: (m) => rod(nakvaemt(m)), rodAr, omerktFjoldi, erReidufe };
   }
 
   /* ------------------------------------------------------------------

@@ -12,7 +12,7 @@
 import { gogn, el, fylla, kronur, tolu, erEnska, lesaTolu, vardaHlid, teiknaHaus, geymt, geyma, bokhaldskerfi, tilkynna, setjaUpphaed, lesaUpphaed, snyrtaUpphaed, umreikna, virkurGjaldmidill, synaGjaldmidil, syntTala, upphaedInntak, sidan, harEigendur, erFelagasida } from './portal.js';
 import {
   MAN, MAN_LANGT, VSK, LYKILL_VSK, P, pPlus, pAf, pAn, pMed,
-  mk, NU_AR, NU_MAN, naestiMan, NAESTI, manHeiti, lesaMedVsk, reiknivel, HLUTUR_FELAGSINS, heilarKronur
+  mk, NU_AR, NU_MAN, naestiMan, NAESTI, manHeiti, lesaMedVsk, reiknivel, HLUTUR_FELAGSINS
 } from './bokreikningur.js';
 
 const ek = await vardaHlid({ krefstAdmin: true });
@@ -138,18 +138,18 @@ async function start() {
       const manudur = (m) => {
         const S = an(saman, m), Eg = an(eigid, m), Ha = an(annarsEigid, m), U = an(omerkt, m);
         const SR = an(samanR, m), EgR = an(eigidR, m), HaR = an(annarsEigidR, m);
-        const hlutar = [LAUN * Eg + LAUN * S / fjoldi];
-        if (annar) hlutar.push(LAUN * Ha + LAUN * S / fjoldi);
-        if (!ek.felagi) hlutar.push(HLUTUR_FELAGSINS * (S + Eg + Ha), U);
-        const iR = hlutar.length;
-        hlutar.push(EgR + SR / fjoldi);
-        if (annar) hlutar.push(HaR + SR / fjoldi);
-        const h = heilarKronur(hlutar);
+        /* Laun hvers félaga námunduð ein og sér (sama tala hvor sem skoðar, eins og á
+           Félagar). Félagið tekur krónuna sem stendur út af, svo allt leggst saman í heildina. */
+        const eg = Math.round(LAUN * Eg + LAUN * S / fjoldi);
+        const hann = annar ? Math.round(LAUN * Ha + LAUN * S / fjoldi) : 0;
+        const reidEg = Math.round(EgR + SR / fjoldi);
+        const reidHann = annar ? Math.round(HaR + SR / fjoldi) : 0;
+        const omerktKr = ek.felagi ? 0 : Math.round(U);
+        const heild = Math.round(S + Eg + Ha + U + SR + EgR + HaR);
         return {
-          eg: h[0], hann: annar ? h[1] : 0,
-          felag: ek.felagi ? 0 : h[annar ? 2 : 1], omerkt: ek.felagi ? 0 : h[annar ? 3 : 2],
-          reidEg: h[iR], reidHann: annar ? h[iR + 1] : 0,
-          heild: h.reduce((t, x) => t + x, 0),
+          eg, hann, reidEg, reidHann, omerkt: omerktKr,
+          felag: ek.felagi ? 0 : heild - eg - hann - reidEg - reidHann - omerktKr,
+          heild,
           eigidEg: Math.round(Eg), saman: Math.round(S)
         };
       };
