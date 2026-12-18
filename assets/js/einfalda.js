@@ -237,7 +237,7 @@
     mest: { is: 'Tekur mestan tíma hjá þér', en: 'Takes you the most time' },
     pepH: { is: 'Við erum hér til að létta þér lífið', en: 'We are here to make your life better' },
     pepP: { is: 'Tæknin er til staðar svo þú hafir tíma fyrir það sem skiptir máli. Þú þarft ekki að kunna neitt fyrir fram og þú þarft ekki að finna út úr þessu á eigin spýtur. Við tökum eitt skref í einu, með þér.', en: 'Technology is there to give you time for what matters. You don’t need to know anything about it first, and you don’t have to figure it out on your own. We take it one step at a time, with you.' },
-    einnAEinn: { is: 'Og þú hefur alltaf beint samband við okkur, maður á mann.', en: 'And you can always reach us directly, one on one.' },
+    adstod: { is: 'Þú nærð í okkur allan sólarhringinn ef eitthvað fer úrskeiðis, þarf að laga eða þig vantar bara hjálp með hvað sem er.', en: 'You can reach us 24/7 if something goes wrong, needs fixing, or you just want help with anything.' },
     loford: { is: 'Við setjum allt upp fyrir þig og kennum þér að nota gervigreind til að viðhalda og framkvæma hlutina.', en: 'We set everything up for you and teach you to use AI to keep things running and get things done.' },
     skrefH: { is: 'Svona gengur þetta fyrir sig', en: 'How it works' },
     skref: [
@@ -496,7 +496,7 @@
       h('h3', { texti: T(rad.titill) }),
       h('p', { 'class': 'ef-kort__hvad', texti: T(rad.hvad) }),
       eig.med ? h('p', { 'class': 'ef-kort__med', texti: T(eig.med) }) : null,
-      eig.timi ? h('p', { 'class': 'ef-kort__timi' }, [h('span', { 'class': 'ef-kort__klukka', 'aria-hidden': 'true' }), T(ORD.thuSagdir) + eig.timi]) : null
+      eig.timi ? h('p', { 'class': 'ef-kort__timi', texti: T(ORD.thuSagdir) + eig.timi }) : null
     ]);
   }
 
@@ -532,7 +532,7 @@
     nafn.value = fyrri.nafn || ''; netfang.value = fyrri.netfang || ''; simi.value = fyrri.simi || ''; annad.value = fyrri.skilabod || '';
     var gildra = h('input', { type: 'text', name: '_gotcha', tabindex: '-1', autocomplete: 'off' });
     var stada = h('p', { 'class': 'ef-form__stada', role: 'status', 'aria-live': 'polite', hidden: true });
-    var senda = h('button', { type: 'submit', 'class': 'btn btn--lg btn--white', texti: T(ORD.senda) });
+    var senda = h('button', { type: 'submit', 'class': 'btn btn--lg', texti: T(ORD.senda) });
     var form = h('form', { 'class': 'ef-form', novalidate: true }, [
       h('label', { 'for': 'ef-nafn' }, [h('span', { texti: T(ORD.nafn) }), nafn]),
       h('label', { 'for': 'ef-netfang' }, [h('span', { texti: T(ORD.netfang) }), netfang]),
@@ -611,7 +611,7 @@
     var ord = typeof svor.ord === 'string' ? svor.ord.trim() : '';
 
     var formSvid = h('div', { 'class': 'ef-form-svid', hidden: true });
-    var cta = h('button', { type: 'button', 'class': 'btn btn--lg btn--white', 'aria-expanded': 'false', 'aria-controls': 'ef-form-svid', texti: T(ORD.ctaHn) });
+    var cta = h('button', { type: 'button', 'class': 'btn btn--lg', 'aria-expanded': 'false', 'aria-controls': 'ef-form-svid', texti: T(ORD.ctaHn) });
     formSvid.id = 'ef-form-svid';
     function opnaForm(gildi, fokusInn) {
       if (!formSvid.firstChild) formSvid.appendChild(tilbodForm(svor, gildi));
@@ -624,7 +624,7 @@
 
     syna([
       h('div', { 'class': 'ef-plan__haus' }, [
-        h('span', { 'class': 'badge', texti: T(ORD.badge) }),
+        h('p', { 'class': 'ef-merki', texti: T(ORD.badge) }),
         h('h1', { html: T(ORD.h1) }),
         markmid.length ? h('p', { 'class': 'lead', texti: T(ORD.markmidInn) }) : null,
         markmid.length ? h('ul', { 'class': 'ef-markmid' }, markmid.map(function (m) { return h('li', { texti: m }); })) : null
@@ -638,10 +638,9 @@
       h('h2', { 'class': 'ef-plan__undir', texti: T(ORD.listiH) }),
       h('ol', { 'class': 'ef-plan__listi' }, kortin),
       h('section', { 'class': 'ef-pepp', 'aria-labelledby': 'ef-pepp-h' }, [
-        h('span', { 'class': 'ef-pepp__merki', 'aria-hidden': 'true' }),
         h('h2', { id: 'ef-pepp-h', texti: T(ORD.pepH) }),
         h('p', { texti: T(ORD.pepP) }),
-        h('p', { 'class': 'ef-pepp__1v1' }, [h('span', { 'class': 'ef-pepp__folk', 'aria-hidden': 'true' }), h('span', { texti: T(ORD.einnAEinn) })])
+        h('p', { 'class': 'ef-pepp__adstod', texti: T(ORD.adstod) })
       ]),
       h('section', { 'class': 'ef-skrefin', 'aria-labelledby': 'ef-skref-h' }, [
         h('h2', { id: 'ef-skref-h', texti: T(ORD.skrefH) }),
