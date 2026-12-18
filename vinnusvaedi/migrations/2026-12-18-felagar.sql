@@ -65,7 +65,11 @@ end $forsendur$;
 -- 1. Dálkar
 -- --------------------------------------------------------------------------
 alter table notendur   add column if not exists felagi boolean not null default false;
-alter table fyrirtaeki add column if not exists eigandi_id uuid references notendur (id) on delete set null;
+-- Enginn erlendur lykill á eigandi_id: hann gerði tengslin notendur og fyrirtaeki
+-- tvíræð í PostgREST (PGRST201, enginn komst inn 18. des). Gikkurinn eign_fyrirtaekis
+-- og zstofa_fyrirtaeki sjá um að eigandinn sé stjórnandi í sömu stofu.
+alter table fyrirtaeki add column if not exists eigandi_id uuid;
+alter table fyrirtaeki drop constraint if exists fyrirtaeki_eigandi_id_fkey;
 alter table fyrirtaeki add column if not exists saman boolean not null default false;
 alter table fyrirtaeki drop constraint if exists fyrirtaeki_eign_check;
 alter table fyrirtaeki add constraint fyrirtaeki_eign_check check (not (saman and eigandi_id is not null));
