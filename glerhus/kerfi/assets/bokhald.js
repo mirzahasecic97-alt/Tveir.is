@@ -9,7 +9,7 @@
    reikningur fram í pari: [VSK-skylt, VSK-laust].
    ========================================================================== */
 
-import { gogn, el, fylla, kronur, tolu, erEnska, lesaTolu, vardaHlid, teiknaHaus, geymt, geyma, bokhaldskerfi, tilkynna, setjaUpphaed, lesaUpphaed, snyrtaUpphaed, umreikna, virkurGjaldmidill, synaGjaldmidil, syntTala, upphaedInntak, sidan } from './portal.js';
+import { gogn, el, fylla, kronur, tolu, erEnska, lesaTolu, vardaHlid, teiknaHaus, geymt, geyma, bokhaldskerfi, tilkynna, setjaUpphaed, lesaUpphaed, snyrtaUpphaed, umreikna, virkurGjaldmidill, synaGjaldmidil, syntTala, upphaedInntak, sidan, harEigendur, erFelagasida } from './portal.js';
 import {
   MAN, MAN_LANGT, VSK, LYKILL_VSK, P, pPlus, pAf, pAn, pMed,
   mk, NU_AR, NU_MAN, naestiMan, NAESTI, manHeiti, lesaMedVsk, reiknivel
@@ -59,7 +59,9 @@ async function start() {
     if (!adeinsBirta || !hlad) {
       hlad = await Promise.all([
         g.bokhald('samningar'), g.bokhald('aukaverkefni'), g.bokhald('taxtar'),
-        g.fyrirtaeki().catch(() => [])
+        g.fyrirtaeki().catch(() => []),
+        /* Stjórnendur, fyrir skiptinguna á milli félaga (Hvað hver fær) */
+        erFelagasida(ek) ? g.notendur().catch(() => []) : Promise.resolve([])
       ]);
       geyma('bokhald', hlad);
     }
@@ -102,6 +104,49 @@ async function start() {
 
     const opidAuka = (a) => String(a.dags).slice(0, 7) >= NU_MAN || (!a.greitt && a.stada !== 'kannski');
 
+    /* ---------- Hvað hver fær: sama skipting og á Félagar ----------
+       Hvert fyrirtæki á einn eiganda eða er sameiginlegt (Saman, til
+       helminga). Félagi sér hvort eð er bara Saman og sitt (RLS). */
+    const skipting = (() => {
+      if (!erFelagasida(ek) || !harEigendur(fyrirtaekin)) return null;
+      const stjornendur = (hlad[4] || []).filter((n) => n.hlutverk === 'admin');
+      const fyrKort = new Map(fyrirtaekin.map((f) => [f.id, f]));
+      const hopur = (r) => {
+        const f = r.fyrirtaeki_id ? fyrKort.get(r.fyrirtaeki_id) : null;
+        if (!f) return 'omerkt';
+        if (f.saman === true) return 'saman';
+        return f.eigandi_id || 'omerkt';
+      };
+      const flokkur = (k) => reiknivel(sam.filter((r) => hopur(r) === k), auka.filter((r) => hopur(r) === k));
+      const saman = flokkur('saman');
+      const eigid = flokkur(ek.id);
+      const omerkt = flokkur('omerkt');
+      const annar = ek.felagi ? null : (stjornendur.find((n) => n.id !== ek.id) || null);
+      const annarsEigid = annar ? flokkur(annar.id) : null;
+      const upph = (v, m) => Math.round(syna(pPlus(v.fastI(m), v.aukaI(m))));
+      /* Krónan sem stendur út af Saman fer á þann með lægra auðkenni, eins og á Félagar */
+      const rodun = stjornendur.map((n) => String(n.id)).sort();
+      const helmingur = (id, t) => (rodun.length === 2 && rodun.includes(String(id))
+        ? (rodun[0] === String(id) ? Math.ceil(t / 2) : Math.floor(t / 2)) : Math.round(t / 2));
+      const hlutur = (id, v) => (m) => upph(v, m) + helmingur(id, upph(saman, m));
+      const arid = (fn) => { let t = 0; for (let i = 0; i < 12; i++) { const m = mk(NU_AR, i); if (m <= NU_MAN) t += fn(m); } return t; };
+      return {
+        annar,
+        eg: hlutur(ek.id, eigid),
+        hann: annar ? hlutur(annar.id, annarsEigid) : null,
+        eigidEg: (m) => upph(eigid, m),
+        helmingurEg: (m) => helmingur(ek.id, upph(saman, m)),
+        omerkt: (m) => upph(omerkt, m),
+        arid
+      };
+    })();
+    const fornafn = (n) => String((n && (n.nafn || n.netfang)) || '').split(' ')[0];
+    const talaKr = (klasi, merki, upphaed, undir) => el('div', { class: klasi }, [
+      el('dt', { texti: merki }),
+      el('dd', { texti: kronur(upphaed) || kronur(0) }),
+      el('p', { class: 'bok__undir', texti: undir })
+    ]);
+
     fylla(innihald, [
       el('div', { class: 'page-head bok__haus', style: 'padding-top:0' }, [
         el('div', {}, [
@@ -127,6 +172,26 @@ async function start() {
       ]),
       el('p', { class: 'skyring', style: 'margin-top:10px',
         texti: 'Allar tölur ' + vskOrd() + '. Vsklausir samningar eru eins í báðum.' }),
+
+      /* ---------- Hvað hver fær ---------- */
+      skipting ? el('section', { class: 'card pblokk', style: 'margin-top:clamp(16px,2vw,22px)' }, [
+        el('div', { class: 'pyfir' }, [
+          el('h2', { texti: 'Hvað hver fær' }),
+          el('a', { class: 'sk-tengill', href: 'felagar.html', texti: 'Sjá allt á Félagar' })
+        ]),
+        el('dl', { class: 'tekjur bok__tolur', style: 'margin-top:12px' }, [
+          talaKr('adal', 'Þú færð, greiðist í ' + manHeiti(NAESTI), skipting.eg(NU_MAN),
+            'þínir viðskiptavinir ' + kronur(skipting.eigidEg(NU_MAN)) + ' og helmingur af sameiginlegum ' + kronur(skipting.helmingurEg(NU_MAN))),
+          skipting.hann ? talaKr('', fornafn(skipting.annar) + ' fær', skipting.hann(NU_MAN),
+            'greiðist í ' + manHeiti(NAESTI)) : null,
+          ek.felagi ? null : talaKr('', 'Heildin saman', Math.round(syna(greidslaNu)),
+            'allt sem greiðist í ' + manHeiti(NAESTI)
+            + (skipting.omerkt(NU_MAN) ? ', þar af ómerkt ' + kronur(skipting.omerkt(NU_MAN)) : '')),
+          talaKr('', 'Þú á árinu ' + NU_AR, skipting.arid(skipting.eg), 'komið inn hjá þér til þessa')
+        ]),
+        el('p', { class: 'skyring', style: 'margin-top:10px',
+          texti: 'Sameiginlegir viðskiptavinir skiptast til helminga. Hver á hvern er merkt á Félagar.' })
+      ]) : null,
 
       /* ---------- súlurit ---------- */
       el('section', { class: 'card pblokk', style: 'margin-top:clamp(18px,2.2vw,26px)' }, [
