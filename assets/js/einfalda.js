@@ -238,6 +238,7 @@
     pepH: { is: 'Við erum hér til að létta þér lífið', en: 'We are here to make your life better' },
     pepP: { is: 'Tæknin er til staðar svo þú hafir tíma fyrir það sem skiptir máli. Þú þarft ekki að kunna neitt fyrir fram og þú þarft ekki að finna út úr þessu á eigin spýtur. Við tökum eitt skref í einu, með þér.', en: 'Technology is there to give you time for what matters. You don’t need to know anything about it first, and you don’t have to figure it out on your own. We take it one step at a time, with you.' },
     einnAEinn: { is: 'Og þú hefur alltaf beint samband við okkur, maður á mann.', en: 'And you can always reach us directly, one on one.' },
+    loford: { is: 'Við setjum allt upp fyrir þig og kennum þér að nota gervigreind til að viðhalda og framkvæma hlutina.', en: 'We set everything up for you and teach you to use AI to keep things running and get things done.' },
     skrefH: { is: 'Svona gengur þetta fyrir sig', en: 'How it works' },
     skref: [
       [{ is: 'Þú færð tilboð', en: 'You get a quote' }, { is: 'Við förum yfir svörin þín og sendum þér tilboð í það sem skiptir þig mestu.', en: 'We go through your answers and send you a quote for what matters most to you.' }],
@@ -648,6 +649,7 @@
       ]),
       h('div', { 'class': 'ef-lok', id: 'tilbod' }, [
         h('h2', { texti: T(ORD.ctaH) }),
+        h('p', { 'class': 'ef-loford', texti: T(ORD.loford) }),
         h('p', { texti: T(ORD.ctaP) }),
         h('div', { 'class': 'ef-lok__takkar' }, [cta]),
         formSvid,
