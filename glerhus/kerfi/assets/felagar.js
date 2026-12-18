@@ -7,6 +7,10 @@
    Sami reikningur og á Bókhaldi (bokreikningur.js): tölur á vinnumánuði,
    greitt mánuðinn á eftir, Kannski ekki talið með og VSK rofinn sá sami.
 
+   Laun (18. des 2026): 20% af hverri sölu fer til félagsins (HLUTUR_FELAGSINS).
+   Eigandi fær 80% af sínum viðskiptavinum og 80% af Saman skiptist jafnt.
+   Allt án VSK, VSK rofinn á ekki við hér.
+
    Félagi (notendur.felagi) fær bara Saman og sitt frá gagnagrunninum. Hér
    er heldur aldrei reiknað neitt fyrir hann sem sýnir hvað hinir eiga.
    Bara tekjur, enginn kostnaður.
@@ -14,8 +18,8 @@
 
 import { gogn, el, fylla, kronur, vardaHlid, teiknaHaus, tilkynna, erFelagasida, harEigendur } from './portal.js';
 import {
-  MAN_LANGT, LYKILL_VSK, pPlus, pAn, pMed,
-  mk, NU_AR, NU_MAN, naestiMan, NAESTI, manHeiti, lesaMedVsk, reiknivel
+  MAN_LANGT, pPlus, pAn,
+  mk, NU_AR, NU_MAN, naestiMan, NAESTI, manHeiti, reiknivel, HLUTUR_FELAGSINS, heilarKronur
 } from './bokreikningur.js';
 
 const ek = await vardaHlid({ krefstAdmin: true });
@@ -26,16 +30,6 @@ const storFremst = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const fornafn = (n) => String((n && (n.nafn || n.netfang)) || '').split(' ')[0];
 const summa = (listi) => listi.reduce((t, x) => t + x, 0);
 
-/* Heilar krónur sem leggjast saman: hver hluti námundaður niður og það sem upp á
-   vantar fer á hlutana með stærstu brotin. Samtalan er þá sú sama og Bókhald
-   sýnir (summan námunduð), og hluti sem er 0 kr. verður aldrei 1 kr. */
-function heilarKronur(gildi) {
-  const nidur = gildi.map((x) => Math.floor(x));
-  let afgangur = Math.round(summa(gildi)) - summa(nidur);
-  const rod = gildi.map((x, i) => [x - nidur[i], i]).sort((a, b) => (b[0] - a[0]) || (a[1] - b[1]));
-  for (let k = 0; k < rod.length && afgangur > 0; k++, afgangur--) nidur[rod[k][1]]++;
-  return nidur;
-}
 
 async function start() {
   const g = await gogn();
@@ -43,13 +37,14 @@ async function start() {
   const innihald = document.getElementById('innihald');
   const felagi = !!ek.felagi;
 
-  let medVsk = lesaMedVsk();
   let synaAr = NU_AR;
   let gogn_ = null;
 
-  const syna = (p) => (medVsk ? pMed(p) : pAn(p));
+  /* Alltaf án VSK: laun og hlutur félagsins eru reiknuð án VSK */
+  const syna = (p) => pAn(p);
+  const LAUN = 1 - HLUTUR_FELAGSINS;
+  const pr = (x) => Math.round(x * 100) + '%';
   const kr = (n) => kronur(n) || kronur(0);
-  const vskOrd = () => (medVsk ? 'með VSK' : 'án VSK');
 
   fylla(innihald, [el('p', { class: 'tomt', texti: 'Sæki tölurnar' })]);
 
@@ -130,16 +125,26 @@ async function start() {
       return t;
     });
     /* Ein röð í heilum krónum: hlutarnir leggjast saman í samtöluna */
+    const fjoldi = Math.max(rodun.length, 1);
     function rod(gildi) {
       const h = heilarKronur(gildi);
       const saman = h[0];
       const eigin = new Map(felagar.map((n, i) => [n.id, h[1 + i]]));
+      /* Laun: 80% af eigin og jafn hlutur af 80% af Saman. Félagið fær 20% af
+         öllu merktu. Reiknað nákvæmt og námundað saman, svo laun, félagið og
+         Ómerkt leggjast saman í Samtals. */
+      const exS = gildi[0];
+      const exE = felagar.map((n, i) => gildi[1 + i]);
+      const launEx = exE.map((e) => LAUN * e + LAUN * exS / fjoldi);
+      const hk = heilarKronur(felagi ? launEx
+        : launEx.concat([HLUTUR_FELAGSINS * (exS + summa(exE)), gildi[gildi.length - 1]]));
+      const laun = new Map(felagar.map((n, i) => [n.id, hk[i]]));
       return {
         saman,
         eigid: (id) => eigin.get(id) || 0,
-        helmingur: (id) => helmingur(id, saman),
-        alls: (id) => (eigin.get(id) || 0) + helmingur(id, saman),
-        omerkt: felagi ? 0 : h[h.length - 1],
+        laun: (id) => laun.get(id) || 0,
+        felag: felagi ? 0 : hk[felagar.length],
+        omerkt: felagi ? 0 : hk[felagar.length + 1],
         samtals: summa(h)
       };
     }
@@ -158,12 +163,8 @@ async function start() {
       el('div', { class: 'page-head bok__haus', style: 'padding-top:0' }, [
         el('div', {}, [
           el('h1', { style: 'font-size:clamp(28px,24px+1.3vw,40px)', texti: 'Félagar' }),
-          el('p', { class: 'lead', texti: felagi
-            ? 'Tekjur af sameiginlegum viðskiptavinum og þínum eigin, eftir mánuðum.'
-            : 'Tekjur hvers félaga eftir mánuðum. Saman skiptist jafnt.' })
-        ]),
-        el('div', { class: 'pflipar', style: 'margin:0', role: 'group', 'aria-label': 'Sýna upphæðir' }, [
-          vskHnappur(false, 'Án VSK'), vskHnappur(true, 'Með VSK')
+          el('p', { class: 'lead', texti: 'Laun eftir mánuðum: ' + pr(LAUN) + ' af eigin viðskiptavinum og '
+            + pr(LAUN / Math.max(rodunFjoldi(), 1)) + ' af sameiginlegum. ' + pr(HLUTUR_FELAGSINS) + ' af hverri sölu fer til félagsins.' })
         ])
       ]),
 
@@ -175,7 +176,8 @@ async function start() {
 
       r ? tolurEfst(r) : null,
       r ? el('p', { class: 'skyring', style: 'margin-top:10px',
-        texti: 'Allar tölur ' + vskOrd() + '. Alls er eigið plús helmingur af Saman. Kannski er ekki talið með.' }) : null,
+        texti: 'Allar tölur án VSK. Laun eru ' + pr(LAUN) + ' af eigin og jafn hlutur af ' + pr(LAUN) + ' af Saman. '
+          + 'Félagið fær ' + pr(HLUTUR_FELAGSINS) + ' af öllu. Kannski er ekki talið með.' }) : null,
 
       r ? manadaTafla(r) : null,
       r && r.omerktFjoldi ? omerktSkyring(r) : null,
@@ -191,16 +193,8 @@ async function start() {
     ]);
   }
 
-  function vskHnappur(gildi, heiti) {
-    return el('button', {
-      type: 'button', class: 'pflipi', 'aria-pressed': String(medVsk === gildi), texti: heiti,
-      onclick: () => {
-        medVsk = gildi;
-        try { localStorage.setItem(LYKILL_VSK, gildi ? '1' : '0'); } catch (e) { /* lokað */ }
-        teikna();
-      }
-    });
-  }
+  /* Fjöldi stjórnenda (félaga) sem Saman skiptist á */
+  function rodunFjoldi() { return gogn_ ? gogn_.notendur.filter((n) => n.hlutverk === 'admin').length : 2; }
 
   /* Tölurnar efst: hlutur hvers félaga fyrir þennan mánuð, greitt í þeim næsta.
      Íslensku bútarnir eru hver í sínum textahnút, svo þýðingin þarf engin
@@ -209,12 +203,12 @@ async function start() {
     const n0 = r.rodMan(NU_MAN);
     const greidist = ', greiðist í ' + manHeiti(NAESTI);
     const born = r.felagar.map((n, i) => tala(i === 0 ? 'adal' : '',
-      [n.id === ek.id ? el('span', { texti: 'Þinn hlutur' }) : document.createTextNode(fornafn(n)), document.createTextNode(greidist)],
-      n0.alls(n.id),
+      [n.id === ek.id ? el('span', { texti: 'Þín laun' }) : document.createTextNode(fornafn(n) + ': laun'), document.createTextNode(greidist)],
+      n0.laun(n.id),
       [el('span', { texti: 'Eigið' }), document.createTextNode(' ' + kr(n0.eigid(n.id)) + ', '),
-       el('span', { texti: 'helmingur af Saman' }), document.createTextNode(' ' + kr(n0.helmingur(n.id)))]));
-    born.push(tala('', [el('span', { texti: 'Saman' }), document.createTextNode(greidist)], n0.saman,
-      [el('span', { texti: 'Til helminga' })]));
+       el('span', { texti: 'Saman' }), document.createTextNode(' ' + kr(n0.saman))]));
+    if (!felagi) born.push(tala('', [el('span', { texti: 'Félagið' }), document.createTextNode(' (' + pr(HLUTUR_FELAGSINS) + ')' + greidist)], n0.felag,
+      [el('span', { texti: 'af öllum merktum tekjum' })]));
     return el('dl', { class: 'tekjur bok__tolur', style: 'margin-top:4px' }, born);
   }
 
@@ -234,9 +228,10 @@ async function start() {
     r.felagar.forEach((n) => {
       const nafn = n.id === ek.id ? 'Þú' : fornafn(n);
       dalkar.push({ heiti: nafn, undir: 'Eigið', fall: (x) => x.eigid(n.id) });
-      dalkar.push({ heiti: nafn, undir: 'Alls', fall: (x) => x.alls(n.id), feitt: true });
+      dalkar.push({ heiti: nafn, undir: 'Laun', fall: (x) => x.laun(n.id), feitt: true });
     });
     if (!felagi) {
+      dalkar.push({ heiti: 'Félagið', undir: pr(HLUTUR_FELAGSINS), fall: (x) => x.felag, feitt: true });
       dalkar.push({ heiti: 'Ómerkt', undir: 'Enginn eigandi', fall: (x) => x.omerkt });
       dalkar.push({ heiti: 'Samtals', undir: 'Sama og Bókhald', fall: (x) => x.samtals, feitt: true });
     }
@@ -259,7 +254,7 @@ async function start() {
 
     return el('section', { class: 'card pblokk', style: 'margin-top:clamp(18px,2.2vw,26px)' }, [
       el('div', { class: 'pyfir' }, [
-        el('h2', { texti: 'Tekjur eftir mánuðum ' + synaAr }),
+        el('h2', { texti: 'Laun eftir mánuðum ' + synaAr }),
         el('div', { class: 'bok__skyring' }, [
           el('span', { class: 'bok__ar' }, [
             el('button', { type: 'button', class: 'loka', 'aria-label': 'Fyrra ár', texti: '‹',

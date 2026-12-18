@@ -12,7 +12,7 @@
 import { gogn, el, fylla, kronur, tolu, erEnska, lesaTolu, vardaHlid, teiknaHaus, geymt, geyma, bokhaldskerfi, tilkynna, setjaUpphaed, lesaUpphaed, snyrtaUpphaed, umreikna, virkurGjaldmidill, synaGjaldmidil, syntTala, upphaedInntak, sidan, harEigendur, erFelagasida } from './portal.js';
 import {
   MAN, MAN_LANGT, VSK, LYKILL_VSK, P, pPlus, pAf, pAn, pMed,
-  mk, NU_AR, NU_MAN, naestiMan, NAESTI, manHeiti, lesaMedVsk, reiknivel
+  mk, NU_AR, NU_MAN, naestiMan, NAESTI, manHeiti, lesaMedVsk, reiknivel, HLUTUR_FELAGSINS, heilarKronur
 } from './bokreikningur.js';
 
 const ek = await vardaHlid({ krefstAdmin: true });
@@ -104,9 +104,10 @@ async function start() {
 
     const opidAuka = (a) => String(a.dags).slice(0, 7) >= NU_MAN || (!a.greitt && a.stada !== 'kannski');
 
-    /* ---------- Hvað hver fær: sama skipting og á Félagar ----------
-       Hvert fyrirtæki á einn eiganda eða er sameiginlegt (Saman, til
-       helminga). Félagi sér hvort eð er bara Saman og sitt (RLS). */
+    /* ---------- Hvað hver fær: sama reikningur og á Félagar ----------
+       20% af hverri sölu fer til félagsins. Eigandi fær 80% af sínum
+       viðskiptavinum og 80% af sameiginlegum skiptist jafnt. Alltaf án VSK.
+       Félagi sér hvort eð er bara Saman og sitt (RLS). */
     const skipting = (() => {
       if (!erFelagasida(ek) || !harEigendur(fyrirtaekin)) return null;
       const stjornendur = (hlad[4] || []).filter((n) => n.hlutverk === 'admin');
@@ -120,25 +121,31 @@ async function start() {
       const flokkur = (k) => reiknivel(sam.filter((r) => hopur(r) === k), auka.filter((r) => hopur(r) === k));
       const saman = flokkur('saman');
       const eigid = flokkur(ek.id);
-      const omerkt = flokkur('omerkt');
       const annar = ek.felagi ? null : (stjornendur.find((n) => n.id !== ek.id) || null);
       const annarsEigid = annar ? flokkur(annar.id) : null;
-      const upph = (v, m) => Math.round(syna(pPlus(v.fastI(m), v.aukaI(m))));
-      /* Krónan sem stendur út af Saman fer á þann með lægra auðkenni, eins og á Félagar */
-      const rodun = stjornendur.map((n) => String(n.id)).sort();
-      const helmingur = (id, t) => (rodun.length === 2 && rodun.includes(String(id))
-        ? (rodun[0] === String(id) ? Math.ceil(t / 2) : Math.floor(t / 2)) : Math.round(t / 2));
-      const hlutur = (id, v) => (m) => upph(v, m) + helmingur(id, upph(saman, m));
-      const arid = (fn) => { let t = 0; for (let i = 0; i < 12; i++) { const m = mk(NU_AR, i); if (m <= NU_MAN) t += fn(m); } return t; };
-      return {
-        annar,
-        eg: hlutur(ek.id, eigid),
-        hann: annar ? hlutur(annar.id, annarsEigid) : null,
-        eigidEg: (m) => upph(eigid, m),
-        helmingurEg: (m) => helmingur(ek.id, upph(saman, m)),
-        omerkt: (m) => upph(omerkt, m),
-        arid
+      /* Ómerkt: allt sem er hvorki Saman né á einhvern stjórnanda */
+      const omerkt = ek.felagi ? null : reiknivel(
+        sam.filter((r) => { const k = hopur(r); return k !== 'saman' && !stjornendur.some((n) => n.id === k); }),
+        auka.filter((r) => { const k = hopur(r); return k !== 'saman' && !stjornendur.some((n) => n.id === k); }));
+      const an = (v, m) => (v ? pAn(pPlus(v.fastI(m), v.aukaI(m))) : 0);
+      const fjoldi = Math.max(stjornendur.length, 1);
+      const LAUN = 1 - HLUTUR_FELAGSINS;
+      /* Einn mánuður í heilum krónum: laun, félagið og ómerkt leggjast saman */
+      const manudur = (m) => {
+        const S = an(saman, m), Eg = an(eigid, m), Ha = an(annarsEigid, m), U = an(omerkt, m);
+        const hlutar = [LAUN * Eg + LAUN * S / fjoldi];
+        if (annar) hlutar.push(LAUN * Ha + LAUN * S / fjoldi);
+        if (!ek.felagi) hlutar.push(HLUTUR_FELAGSINS * (S + Eg + Ha), U);
+        const h = heilarKronur(hlutar);
+        return {
+          eg: h[0], hann: annar ? h[1] : 0,
+          felag: ek.felagi ? 0 : h[annar ? 2 : 1], omerkt: ek.felagi ? 0 : h[annar ? 3 : 2],
+          heild: h.reduce((t, x) => t + x, 0),
+          eigidEg: Math.round(Eg), saman: Math.round(S)
+        };
       };
+      const arid = () => { let t = 0; for (let i = 0; i < 12; i++) { const m = mk(NU_AR, i); if (m <= NU_MAN) t += manudur(m).eg; } return t; };
+      return { annar, manudur, arid, LAUN, fjoldi };
     })();
     const fornafn = (n) => String((n && (n.nafn || n.netfang)) || '').split(' ')[0];
     const talaKr = (klasi, merki, upphaed, undir) => el('div', { class: klasi }, [
@@ -174,24 +181,28 @@ async function start() {
         texti: 'Allar tölur ' + vskOrd() + '. Vsklausir samningar eru eins í báðum.' }),
 
       /* ---------- Hvað hver fær ---------- */
-      skipting ? el('section', { class: 'card pblokk', style: 'margin-top:clamp(16px,2vw,22px)' }, [
-        el('div', { class: 'pyfir' }, [
-          el('h2', { texti: 'Hvað hver fær' }),
-          el('a', { class: 'sk-tengill', href: 'felagar.html', texti: 'Sjá allt á Félagar' })
-        ]),
-        el('dl', { class: 'tekjur bok__tolur', style: 'margin-top:12px' }, [
-          talaKr('adal', 'Þú færð, greiðist í ' + manHeiti(NAESTI), skipting.eg(NU_MAN),
-            'þínir viðskiptavinir ' + kronur(skipting.eigidEg(NU_MAN)) + ' og helmingur af sameiginlegum ' + kronur(skipting.helmingurEg(NU_MAN))),
-          skipting.hann ? talaKr('', fornafn(skipting.annar) + ' fær', skipting.hann(NU_MAN),
-            'greiðist í ' + manHeiti(NAESTI)) : null,
-          ek.felagi ? null : talaKr('', 'Heildin saman', Math.round(syna(greidslaNu)),
-            'allt sem greiðist í ' + manHeiti(NAESTI)
-            + (skipting.omerkt(NU_MAN) ? ', þar af ómerkt ' + kronur(skipting.omerkt(NU_MAN)) : '')),
-          talaKr('', 'Þú á árinu ' + NU_AR, skipting.arid(skipting.eg), 'komið inn hjá þér til þessa')
-        ]),
-        el('p', { class: 'skyring', style: 'margin-top:10px',
-          texti: 'Sameiginlegir viðskiptavinir skiptast til helminga. Hver á hvern er merkt á Félagar.' })
-      ]) : null,
+      skipting ? (() => {
+        const pr = (x) => Math.round(x * 100) + '%';
+        const n0 = skipting.manudur(NU_MAN);
+        return el('section', { class: 'card pblokk', style: 'margin-top:clamp(16px,2vw,22px)' }, [
+          el('div', { class: 'pyfir' }, [
+            el('h2', { texti: 'Hvað hver fær' }),
+            el('a', { class: 'sk-tengill', href: 'felagar.html', texti: 'Sjá allt á Félagar' })
+          ]),
+          el('dl', { class: 'tekjur bok__tolur', style: 'margin-top:12px' }, [
+            talaKr('adal', 'Þín laun, greiðist í ' + manHeiti(NAESTI), n0.eg,
+              pr(skipting.LAUN) + ' af þínum viðskiptavinum (' + kronur(n0.eigidEg) + ') og ' + pr(skipting.LAUN / skipting.fjoldi)
+              + ' af sameiginlegum (' + kronur(n0.saman) + ')'),
+            skipting.annar ? talaKr('', fornafn(skipting.annar) + ': laun', n0.hann, 'greiðist í ' + manHeiti(NAESTI)) : null,
+            ek.felagi ? null : talaKr('', 'Félagið fær (' + pr(HLUTUR_FELAGSINS) + ')', n0.felag, 'af öllum merktum tekjum'),
+            ek.felagi ? null : talaKr('', 'Heildin saman', n0.heild,
+              'allt sem greiðist í ' + manHeiti(NAESTI) + (n0.omerkt ? ', þar af ómerkt ' + kronur(n0.omerkt) : '')),
+            talaKr('', 'Þín laun á árinu ' + NU_AR, skipting.arid(), 'komið inn hjá þér til þessa')
+          ]),
+          el('p', { class: 'skyring', style: 'margin-top:10px',
+            texti: 'Allar tölur í þessum hluta eru án VSK. ' + pr(HLUTUR_FELAGSINS) + ' af hverri sölu fer til félagsins og afgangurinn eru laun. Hver á hvern er merkt á Félagar.' })
+        ]);
+      })() : null,
 
       /* ---------- súlurit ---------- */
       el('section', { class: 'card pblokk', style: 'margin-top:clamp(18px,2.2vw,26px)' }, [

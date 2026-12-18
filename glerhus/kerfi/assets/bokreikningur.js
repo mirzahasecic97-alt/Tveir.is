@@ -12,6 +12,10 @@ export const MAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Maí', 'Jún', 'Júl', 'Ágú',
 export const MAN_LANGT = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí',
                           'ágúst', 'september', 'október', 'nóvember', 'desember'];
 export const VSK = 0.24;
+/* Félagar: hlutur félagsins (Tveir) af hverri sölu. Afgangurinn (80%) eru laun:
+   eigandi viðskiptavinarins fær hann, sameiginlegir skiptast jafnt á félagana.
+   Laun eru alltaf reiknuð án VSK (VSK er ekki tekjur). Mirza, 18. des 2026. */
+export const HLUTUR_FELAGSINS = 0.2;
 export const LYKILL_VSK = 'tveir-vsk';
 
 /* ---------- pörin ---------- */
@@ -47,4 +51,16 @@ export function reiknivel(sam, auka) {
     (String(a.dags || '').slice(0, 7) === m && (a.stada === 'kannski') === !!kannski
       ? pPlus(t, pAf(a)) : t), P());
   return { virkurI, fastI, aukaI };
+}
+
+/* Heilar krónur sem leggjast saman: hver hluti námundaður niður og það sem upp á
+   vantar fer á hlutana með stærstu brotin. Samtalan er þá summan námunduð, og
+   hluti sem er 0 kr. verður aldrei 1 kr. */
+export function heilarKronur(gildi) {
+  const summa = (l) => l.reduce((t, x) => t + x, 0);
+  const nidur = gildi.map((x) => Math.floor(x));
+  let afgangur = Math.round(summa(gildi)) - summa(nidur);
+  const rod = gildi.map((x, i) => [x - nidur[i], i]).sort((a, b) => (b[0] - a[0]) || (a[1] - b[1]));
+  for (let k = 0; k < rod.length && afgangur > 0; k++, afgangur--) nidur[rod[k][1]]++;
+  return nidur;
 }
