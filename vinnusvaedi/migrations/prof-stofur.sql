@@ -478,7 +478,9 @@ $prof_vordur$;
   v_profud text[] := array[
     'afhending_ma_lesa(text)', 'afhending_slod_heimild(text, uuid)',
     'dagatal_skra(text, jsonb, timestamp with time zone, timestamp with time zone)',
-    'er_admin()', 'er_fratekid_slug(text)', 'er_rekstraradili()', 'eyda_stofu_gogn(uuid)', 'eyda_tengingu(text)',
+    'er_admin()', 'er_felagi()', 'ma_sja_fyrirtaeki(uuid)', 'ma_sja_verkefni(uuid)', 'ma_sja_task(uuid)',
+    'ma_sja_thrad(text)', 'ma_sja_moppu(text)', 'ma_sja_skra(text, text)', 'ma_sja_notanda(uuid)', 'ma_sja_samtal(text)',
+    'er_fratekid_slug(text)', 'er_rekstraradili()', 'eyda_stofu_gogn(uuid)', 'eyda_tengingu(text)',
     'fyrirtaeki_i_stofu(text)', 'loka_stofu(text, text)', 'lokid_otilkynnt(text)', 'manadar_tolur(text, date)',
     'merkja_postholf_svar(text, uuid, text)', 'merkja_skyrslu_senda(text, uuid[])', 'merkja_tilkynnt(text, uuid[])',
     'merkja_tolfraedi_sendingu(text, uuid, text)', 'merkja_undirverk_sent(text, uuid[])', 'midlar_til_soefnunar(text)',
@@ -661,8 +663,9 @@ begin
   else
     perform pg_temp.buast(v_veggur_eftir <> v_veggur_fyrir, '2.1 veggir skrefs 5 settir á innan prófsins');
   end if;
+  -- Bara töflurnar 30 (2026-11-24-midla-skilabod.sql setti sama vegg á þrjár töflur í viðbót)
   perform pg_temp.buast((select count(*) from pg_policies where schemaname = 'public' and policyname = 'stofa_vegg'
-                           and permissive = 'RESTRICTIVE') = 30
+                           and permissive = 'RESTRICTIVE' and tablename = any (v_toflur)) = 30
                         and not exists (select 1 from stillingar_innri where lykill = 'stofa_vara'),
                         '2.2 30 veggir og stofa_vara horfin');
   execute v_vordur;
@@ -1400,6 +1403,142 @@ begin
   perform pg_temp.buast(j2 ->> 'villa' = 'lykill' and not exists (select 1 from fyrirspurnir where nafn = 'prof-rangt-' || v_merki),
                         '11.11 skra_fyrirspurn með röngum lykli: ekkert');
   delete from fyrirspurnir where nafn = 'prof-anon-' || v_merki;
+
+  -- ======================================================================
+  -- 11b. Félagar (2026-12-18-felagar.sql): stjórnandi merktur félagi sér bara
+  --      fyrirtæki sem eru Saman eða hans, og ekkert tengt hinum. Fyrirtæki B
+  --      (allar prófunarlínurnar) er ómerkt, fyrirtæki B2 er Saman.
+  -- ======================================================================
+  if to_regprocedure('public.er_felagi()') is not null then
+    perform pg_temp.sem(v_admin_t);
+    perform pg_temp.buast(not er_felagi(), '11b.0 stjórnandi Tveir er ekki félagi');
+    -- Hvað B sér tengt fyrirtæki B áður en hann er félagi
+    perform pg_temp.sem(v_admin_b);
+    j := jsonb_build_object(
+      'fyrirtaeki', pg_temp.tala(format('select count(*) from fyrirtaeki where id = %L', v_f_b)),
+      'notendur', pg_temp.tala(format('select count(*) from notendur where fyrirtaeki_id = %L', v_f_b)),
+      'athugasemdir', pg_temp.tala(format('select count(*) from athugasemdir where task_id = %L', v_task_b)),
+      'vidhengi', pg_temp.tala(format('select count(*) from vidhengi where task_id = %L', v_task_b)),
+      'timar', pg_temp.tala(format('select count(*) from timar where verkefni_id = %L', v_verk_b)),
+      'verkefni_innri', pg_temp.tala(format('select count(*) from verkefni_innri where verkefni_id = %L', v_verk_b)),
+      'storage.objects', pg_temp.tala(format('select count(*) from storage.objects where (storage.foldername(name))[1] = %L', v_f_b)),
+      'taxtar', pg_temp.tala('select count(*) from taxtar'));
+    foreach t in array array['verkefni', 'taskar', 'undirverk', 'midlar', 'maelingar', 'midla_faerslur', 'myndbond',
+                             'myndband_tolur', 'skyrslur', 'tolfraedi_sendingar', 'samningar', 'aukaverkefni', 'innri_taskar',
+                             'fundir', 'reikningsdrog'] loop
+      j := j || jsonb_build_object(t, pg_temp.tala(format('select count(*) from public.%I where fyrirtaeki_id = %L', t, v_f_b)));
+    end loop;
+    perform pg_temp.haetta();
+    select string_agg(k, ', ' order by k) into t from jsonb_object_keys(j) k where (j ->> k)::bigint < 1;
+    perform pg_temp.buast(t is null, '11b.1 B sér línur tengdar fyrirtæki B í ' || (select count(*) from jsonb_object_keys(j)) || ' töflum'
+                                     || coalesce(' (engar í: ' || t || ')', ''));
+    update fyrirtaeki set saman = true where id = v_f_b2;
+    update notendur set felagi = true where id = v_admin_b;
+    perform pg_temp.sem(v_admin_b);
+    perform pg_temp.buast(er_felagi() and not ma_sja_fyrirtaeki(v_f_b) and ma_sja_fyrirtaeki(v_f_b2) and not ma_sja_fyrirtaeki(v_f_t)
+                          and not ma_sja_verkefni(v_verk_b) and not ma_sja_task(v_task_b) and ma_sja_task(v_task_b2)
+                          -- þráður B er tengdur fyrirtæki B síðan í 5.60 (verk_ur_thraedi)
+                          and not ma_sja_thrad(v_thradur_b) and not ma_sja_moppu(v_f_b::text) and ma_sja_moppu(v_f_b2::text)
+                          and ma_sja_moppu('stofa-' || v_profun),
+                          '11b.2 félagi B: er_felagi og ma_sja_fyrirtaeki, ma_sja_verkefni, ma_sja_task, ma_sja_thrad, ma_sja_moppu');
+    j2 := '{}'::jsonb;
+    foreach t in array array(select jsonb_object_keys(j)) loop
+      j2 := j2 || jsonb_build_object(t, pg_temp.tala(case t
+        when 'fyrirtaeki' then format('select count(*) from fyrirtaeki where id = %L', v_f_b)
+        when 'athugasemdir' then format('select count(*) from athugasemdir where task_id = %L', v_task_b)
+        when 'vidhengi' then format('select count(*) from vidhengi where task_id = %L', v_task_b)
+        when 'timar' then format('select count(*) from timar where verkefni_id = %L', v_verk_b)
+        when 'verkefni_innri' then format('select count(*) from verkefni_innri where verkefni_id = %L', v_verk_b)
+        when 'storage.objects' then format('select count(*) from storage.objects where (storage.foldername(name))[1] = %L', v_f_b)
+        when 'taxtar' then 'select count(*) from taxtar'
+        else format('select count(*) from public.%I where fyrirtaeki_id = %L', t, v_f_b) end));
+    end loop;
+    select string_agg(k || ' ' || (j2 ->> k), ', ' order by k) into t from jsonb_object_keys(j2) k where (j2 ->> k)::bigint <> 0;
+    perform pg_temp.buast(t is null and pg_temp.tala(format('select count(*) from taskar where id = %L', v_task_b2)) = 1
+                          and pg_temp.tala(format('select count(*) from fyrirtaeki where id = %L', v_f_b2)) = 1
+                          and pg_temp.tala(format('select count(*) from fyrirtaeki where not saman and eigandi_id is distinct from %L', v_admin_b)) = 0,
+                          '11b.3 félagi B sér ekkert tengt ómerktu fyrirtæki, en sér Saman fyrirtækið og task þess'
+                          || coalesce(' (sér: ' || t || ')', ''));
+    perform pg_temp.hafnad(format('insert into samningar (fyrirtaeki_id, vidskiptavinur, upphaed, vsklaust, hefst) values (%L, %L, 1, false, %L)',
+                                  v_f_b, 'x', to_char(current_date, 'YYYY-MM')), '11b.4 félagi B skráir ekki samning á ómerkt fyrirtæki');
+    perform pg_temp.hafnad(format('insert into samningar (vidskiptavinur, upphaed, vsklaust, hefst) values (%L, 1, false, %L)',
+                                  'x', to_char(current_date, 'YYYY-MM')), '11b.5 félagi B skráir ekki samning án fyrirtækis');
+    perform pg_temp.hafnad(format('update taskar set fyrirtaeki_id = %L where id = %L', v_f_b, v_task_b2),
+                           '11b.6 félagi B færir ekki task yfir á ómerkt fyrirtæki');
+    perform pg_temp.hafnad(format('insert into storage.objects (bucket_id, name) values (%L, %L)', 'vidhengi', v_f_b || '/x/prof.pdf'),
+                           '11b.7 félagi B setur ekki skrá í möppu ómerkts fyrirtækis');
+    perform pg_temp.hafnad(format('select verk_ur_thraedi(%L, %L)', v_thradur_b, v_f_b),
+                           '11b.8 félagi B býr ekki til verk úr pósti á ómerkt fyrirtæki');
+    perform pg_temp.buast(pg_temp.radir(format('update samningar set upphaed = 1 where fyrirtaeki_id = %L', v_f_b)) = 0
+                          and pg_temp.radir(format('update notendur set hlutverk = %L where id = %L', 'admin', v_klient_b)) = 0
+                          and pg_temp.radir(format('delete from fyrirtaeki where id = %L', v_f_b)) = 0
+                          and pg_temp.radir(format('delete from notendur where id = %L', v_admin_b)) = 0,
+                          '11b.9 félagi B uppfærir og eyðir engu ómerktu (0 línur)');
+    -- Vísanir yfir vegginn (yfirferð 18. des): verk á verkefni falins fyrirtækis,
+    -- höfundur úr fölnu fyrirtæki, og villuboð sem segja ekkert um netföng þess
+    perform pg_temp.hafnad(format('insert into taskar (fyrirtaeki_id, verkefni_id, titill, stada) values (%L, %L, %L, %L)',
+                                  v_f_b2, v_verk_b, 'x', 'lokid'), '11b.14 félagi B setur ekki verk á verkefni ómerkts fyrirtækis');
+    perform pg_temp.hafnad(format('update taskar set verkefni_id = %L where id = %L', v_verk_b, v_task_b2),
+                           '11b.15 félagi B færir ekki verk inn á verkefni ómerkts fyrirtækis');
+    perform pg_temp.hafnad(format('update taskar set hofundur = %L where id = %L', v_klient_b, v_task_b2),
+                           '11b.16 félagi B gerir ekki viðskiptavin ómerkts fyrirtækis að höfundi verks');
+    t := pg_temp.hafnad(format('insert into tolfraedi_sendingar (fyrirtaeki_id, netfong, efni) values (%L, array[%L], %L)',
+                               v_f_b, 'klient-b@profun.example', 'x'), '11b.17a tölfræði á ómerkt fyrirtæki, netfang viðskiptavinar þess');
+    t2 := pg_temp.hafnad(format('insert into tolfraedi_sendingar (fyrirtaeki_id, netfong, efni) values (%L, array[%L], %L)',
+                                v_f_b, 'enginn@profun.example', 'x'), '11b.17b tölfræði á ómerkt fyrirtæki, óþekkt netfang');
+    perform pg_temp.buast(t = t2 and t like '42501:%', '11b.17 sama villa hvort sem netfangið er tengt falda fyrirtækinu eða ekki');
+    perform pg_temp.buast(not ma_sja_skra('vidhengi', v_f_b2 || '/' || v_task_b || '/x.pdf')
+                          and ma_sja_skra('vidhengi', v_f_b || '/' || v_task_b2 || '/x.pdf')
+                          and not ma_sja_skra('vidhengi', v_slod_b)
+                          and ma_sja_skra('vidhengi', v_f_b || '/undirverk/' || v_task_b2 || '/' || gen_random_uuid() || '/x.pdf')
+                          and not ma_sja_skra('merki', v_f_b || '/merki-1.png') and ma_sja_skra('merki', v_f_b2 || '/merki-1.png')
+                          and ma_sja_skra('merki', 'stofa-' || v_profun || '/merki-1.png')
+                          and ma_sja_notanda(v_admin_b) and not ma_sja_notanda(v_klient_b) and ma_sja_notanda(null),
+                          '11b.18 ma_sja_skra fylgir verkinu, ekki möppunni; ma_sja_notanda');
+    perform pg_temp.haetta();
+    insert into midla_profilar (zernio_profill, stofa_id, heiti, fyrirtaeki_id) values
+      ('prof-b-' || v_merki, v_profun, 'Prófun B', v_f_b), ('prof-stofa-' || v_merki, v_profun, 'Prófun', null);
+    insert into midla_samtol (id, stofa_id, ras, zernio_profill) values
+      ('prof-s-b-' || v_merki, v_profun, 'facebook', 'prof-b-' || v_merki),
+      ('prof-s-stofa-' || v_merki, v_profun, 'facebook', 'prof-stofa-' || v_merki);
+    insert into midla_skilabod (id, samtal_id, stofa_id, texti, dags) values
+      ('prof-m-b-' || v_merki, 'prof-s-b-' || v_merki, v_profun, 'x', now()),
+      ('prof-m-stofa-' || v_merki, 'prof-s-stofa-' || v_merki, v_profun, 'x', now());
+    perform pg_temp.sem(v_admin_b);
+    perform pg_temp.buast(pg_temp.tala(format('select count(*) from midla_profilar where zernio_profill like %L', 'prof-%' || v_merki)) = 1
+                          and pg_temp.tala(format('select count(*) from midla_samtol where id like %L', 'prof-%' || v_merki)) = 1
+                          and pg_temp.tala(format('select count(*) from midla_skilabod where id like %L', 'prof-%' || v_merki)) = 1
+                          and pg_temp.tala(format('select count(*) from midla_skilabod where id = %L', 'prof-m-stofa-' || v_merki)) = 1
+                          and not ma_sja_samtal('prof-s-b-' || v_merki) and ma_sja_samtal('prof-s-stofa-' || v_merki),
+                          '11b.19 félagi B sér Messenger samtöl síðu stofunnar, ekki síðu ómerkts fyrirtækis');
+    perform pg_temp.haetta();
+    delete from midla_profilar where zernio_profill like 'prof-%' || v_merki;
+    delete from midla_samtol where id like 'prof-%' || v_merki;
+    perform pg_temp.sem(v_admin_b);
+    insert into fyrirtaeki (nafn, saman) values ('Prófun félagi ehf', true) returning id into u;
+    update fyrirtaeki set saman = true, eigandi_id = null where id = u;
+    update notendur set felagi = false, hlutverk = 'vidskiptavinur' where id = v_admin_b;
+    perform pg_temp.haetta();
+    perform pg_temp.buast((select eigandi_id = v_admin_b and not saman from fyrirtaeki where id = u)
+                          and (select felagi and hlutverk = 'admin' from notendur where id = v_admin_b),
+                          '11b.10 nýtt fyrirtæki félaga er hans; hann breytir ekki eiganda, felagi né hlutverki (fest)');
+    update notendur set felagi = false where id = v_admin_b;
+    update fyrirtaeki set saman = false where id = v_f_b2;
+    delete from fyrirtaeki where id = u;
+    perform pg_temp.sem(v_admin_b);
+    perform pg_temp.hafnad(format('update fyrirtaeki set eigandi_id = %L where id = %L', v_klient_b, v_f_b),
+                           '11b.11 eigandi verður að vera stjórnandi');
+    perform pg_temp.hafnad(format('update fyrirtaeki set eigandi_id = %L where id = %L', v_admin_t, v_f_b),
+                           '11b.12 eigandi verður að vera í sömu stofu');
+    perform pg_temp.buast(pg_temp.radir(format('update fyrirtaeki set eigandi_id = %L where id = %L', v_admin_b, v_f_b)) = 1
+                          and pg_temp.radir(format('update fyrirtaeki set saman = true where id = %L', v_f_b)) = 1
+                          and pg_temp.tala(format('select count(*) from fyrirtaeki where id = %L and saman and eigandi_id is null', v_f_b)) = 1,
+                          '11b.13 stjórnandi sem er ekki félagi breytir eiganda og Saman');
+    perform pg_temp.haetta();
+    update fyrirtaeki set saman = false, eigandi_id = null where id = v_f_b;
+  else
+    raise notice '11b ekki prófað: 2026-12-18-felagar.sql er ekki keyrt.';
+  end if;
 
   -- ======================================================================
   -- 12. Lokuð stofa: enginn í profun sér neitt, póstvélin hættir

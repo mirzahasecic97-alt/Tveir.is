@@ -4,7 +4,13 @@
 // POST {netfang, nafn, hlutverk: 'admin'|'vidskiptavinur', fyrirtaeki_id}
 // Stofan kemur úr rpc('min_stada') með JWT stjórnandans, aldrei úr
 // beiðninni. Fyrirtækið er lesið með JWT stjórnandans, svo RLS sannar að það
-// sé í hans stofu.
+// sé í hans stofu (og veggurinn eign_vegg að félagi sjái það).
+// Félagi (notendur.felagi) býður bara viðskiptavinum: hlutverk admin gefur 403.
+// Félagi fær líka almenna svarið (409, EKKI_HAEGT) ef netfangið er notandi sem
+// hann sér ekki (viðskiptavinur fyrirtækis sem er hvorki Saman né hans), eða á
+// opið boð í stofunni sem hann sér ekki eða er boð stjórnanda. Þá er engu boði
+// eytt: félagi tekur aldrei yfir boð aðalstjórnandans og fær ekkert að vita um
+// fyrirtæki sem hann sér ekki. Sýnileikinn er lesinn með JWT hans (eign_vegg).
 //
 //   * Netfang með aðgang að öðru Glerhúsi eða opið boð þangað: 409 með
 //     almennum texta sem segir ekki að önnur stofa sé til, ekkert sent.
@@ -93,6 +99,11 @@ Deno.serve(async (req) => {
   if (!NETFANG.test(netfang)) return svara(req, { ok: false, svar: 'Netfangið lítur ekki rétt út.' }, 400);
   if (nafn && !oruggtNafn(nafn)) return svara(req, { ok: false, svar: 'Nafnið má ekki innihalda vefslóð eða sérstök tákn.' }, 400);
   if (!hlutverk) return svara(req, { ok: false, svar: 'Veldu hvort notandinn er stjórnandi eða viðskiptavinur.' }, 400);
+  // Félagi (notendur.felagi, 2026-12-18-felagar.sql) býður ekki stjórnendum: nýr stjórnandi
+  // sæi öll fyrirtæki stofunnar. Telst félagi nema svarið sé skýrt false (líka ef fallið vantar).
+  const { data: fel, error: felVilla } = await notandi.rpc('er_felagi');
+  const felagi = !!felVilla || fel !== false;
+  if (hlutverk === 'admin' && felagi) return svara(req, { ok: false, svar: 'Bara aðalstjórnandi getur boðið stjórnendum.' }, 403);
   if (hlutverk === 'vidskiptavinur' && !UUID.test(fyrirtaekiId)) return svara(req, { ok: false, svar: 'Veldu fyrirtæki fyrir viðskiptavininn.' }, 400);
   // Nafn stofunnar fer inn í boðspóstinn ({{ .Data.stofa_nafn }}): sama regla og við skráningu
   if (!oruggtNafn(String(ek.nafn || ''))) {
@@ -123,7 +134,14 @@ Deno.serve(async (req) => {
   if (tilVilla) { console.error('notandi_til', tilVilla); return svara(req, { ok: false, svar: 'Það tókst ekki að senda boðið. Prófaðu aftur eftir smá stund.' }, 500); }
   const til = (Array.isArray(tilData) ? tilData[0] : tilData) || null;
   if (til && til.id && til.stofa_id && til.stofa_id !== ek.stofa_id) return svara(req, { ok: false, svar: EKKI_HAEGT }, 409);
-  if (til && til.id && til.stofa_id === ek.stofa_id) return svara(req, { ok: false, svar: 'Þessi notandi er þegar með aðgang að Glerhúsinu ykkar.' }, 409);
+  if (til && til.id && til.stofa_id === ek.stofa_id) {
+    // Félagi: notandi sem hann sér ekki fær sama svar og netfang í annarri stofu
+    if (felagi) {
+      const { data: synilegur, error: sVilla } = await notandi.from('notendur').select('id').eq('id', til.id).maybeSingle();
+      if (sVilla || !synilegur) return svara(req, { ok: false, svar: EKKI_HAEGT }, 409);
+    }
+    return svara(req, { ok: false, svar: 'Þessi notandi er þegar með aðgang að Glerhúsinu ykkar.' }, 409);
+  }
 
   // Opið boð í annað Glerhús stöðvar. Útrunnið boð eiganda stofu sem bíður samþykkis
   // telst líka opið (rekstraraðili framlengir það við samþykki, sama regla og í
@@ -142,6 +160,17 @@ Deno.serve(async (req) => {
   if ((opin || []).some((x: any) => x.stofa_id !== ek.stofa_id
       && (new Date(x.utrunnid).getTime() > nu || (x.er_eigandi && bidandi.has(String(x.stofa_id)))))) {
     return svara(req, { ok: false, svar: EKKI_HAEGT }, 409);
+  }
+  // Félagi: opið boð í okkar stofu sem hann sér ekki (fyrirtæki sem er ekki Saman eða
+  // hans) eða boð stjórnanda víkur ekki fyrir hans boði, og svarið segir ekkert um það
+  if (felagi) {
+    const okkar = (opin || []).filter((x: any) => x.stofa_id === ek.stofa_id);
+    if (okkar.some((x: any) => x.hlutverk === 'admin')) return svara(req, { ok: false, svar: EKKI_HAEGT }, 409);
+    if (okkar.length) {
+      const { data: sjaanleg, error: sjVilla } = await notandi.from('bod').select('id').in('id', okkar.map((x: any) => x.id));
+      const ids = new Set((sjaanleg || []).map((r: any) => String(r.id)));
+      if (sjVilla || okkar.some((x: any) => !ids.has(String(x.id)))) return svara(req, { ok: false, svar: EKKI_HAEGT }, 409);
+    }
   }
 
   // Notandi til en ekki í neinni stofu: tengja og senda innskráningarhlekk
