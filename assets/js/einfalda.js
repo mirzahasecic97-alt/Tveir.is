@@ -11,7 +11,7 @@
 
   var svid = document.getElementById('ef');
   if (!svid) return;
-  var LYKILL = 'tveir-einfalda-v2';
+  var LYKILL = 'tveir-einfalda-v3';
   var FORMSPREE = 'https://formspree.io/f/xqpzylpb';
   var kyrrt = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -260,7 +260,18 @@
     takk: { is: 'Takk! Við förum yfir svörin þín og heyrum í þér fljótlega.', en: 'Thank you! We will go through your answers and get back to you soon.' },
     villa: { is: 'Settu inn nafnið þitt og gilt netfang.', en: 'Please add your name and a valid email.' },
     netvilla: { is: 'Ekki tókst að senda. Prófaðu aftur eða sendu línu á tveir@tveir.is.', en: 'It could not be sent. Try again or drop us a line at tveir@tveir.is.' },
-    einkalif: { is: 'Svörin og upplýsingarnar þínar fara aðeins til Tveir þegar þú sendir beiðnina. Við notum þau bara til að svara þér.', en: 'Your answers and details only go to Tveir when you send the request. We only use them to reply to you.' },
+    tengMerki: { is: 'Áður en við byrjum', en: 'Before we start' },
+    tengH: { is: 'Hvernig náum við í þig?', en: 'How can we reach you?' },
+    tengHjalp: { is: 'Svo við getum farið yfir svörin þín og haft samband ef við getum hjálpað.', en: 'So we can go through your answers and get in touch if we can help.' },
+    tengAfram: { is: 'Áfram í spurningarnar', en: 'Continue to the questions' },
+    nafnValfrjalst: { is: 'Nafn (valfrjálst)', en: 'Name (optional)' },
+    simiNr: { is: 'Símanúmer', en: 'Phone number' },
+    simiPh: { is: 'Til dæmis 555 1234', en: 'For example +354 555 1234' },
+    villaNetfang: { is: 'Settu inn gilt netfang.', en: 'Please enter a valid email.' },
+    villaSimi: { is: 'Settu inn gilt símanúmer.', en: 'Please enter a valid phone number.' },
+    villaBaedi: { is: 'Settu inn gilt netfang og símanúmer.', en: 'Please enter a valid email and phone number.' },
+    hofumSamband: { is: function (n, s) { return 'Við höfum samband' + (n ? ' á ' + n : '') + (n && s ? ' eða' : '') + (s ? ' í síma ' + s : '') + '.'; }, en: function (n, s) { return 'We\u2019ll get in touch' + (n ? ' at ' + n : '') + (n && s ? ' or' : '') + (s ? ' on ' + s : '') + '.'; } },
+    einkalif: { is: 'Við geymum svörin þín og samskiptaupplýsingarnar til að geta haft samband við þig. Við notum þau ekki í neitt annað.', en: 'We store your answers and contact details so we can get back to you. We don’t use them for anything else.' },
     aftur: { is: 'Byrja upp á nýtt', en: 'Start again' },
     sjaAftur: { is: 'Sjá yfirlitið mitt aftur', en: 'See my overview again' },
     gildra: { is: 'Ekki fylla þetta út', en: 'Do not fill this in' }
@@ -272,7 +283,7 @@
   function saekja() {
     try { var s = JSON.parse(localStorage.getItem(LYKILL) || 'null'); return s && typeof s === 'object' ? s : null; } catch (e) { return null; }
   }
-  function klaradi(s) { return !!(s && Array.isArray(s.verk) && s.verk.length && Array.isArray(s.markmid) && s.markmid.length); }
+  function klaradi(s) { return !!(s && s.tengilidur && s.tengilidur.netfang && Array.isArray(s.verk) && s.verk.length && Array.isArray(s.markmid) && s.markmid.length); }
 
   function h(tag, eig, born) {
     var n = document.createElement(tag);
@@ -340,11 +351,11 @@
     ]);
   }
   function stjorn(i, afram, auka) {
-    var til = h('button', { type: 'button', 'class': 'ef-til-baka', texti: T(ORD.tilBaka), hidden: i === 0 ? true : null });
-    til.addEventListener('click', function () { if (i > 0) spurning(i - 1); });
+    var til = h('button', { type: 'button', 'class': 'ef-til-baka', texti: T(ORD.tilBaka) });
+    til.addEventListener('click', function () { if (i > 0) spurning(i - 1); else tengilidurSkref(); });
     return h('div', { 'class': 'ef-stjorn' }, [til, h('div', { 'class': 'ef-stjorn__haegri' }, [auka, afram])]);
   }
-  function naest(i) { geyma(); if (i + 1 < SPURNINGAR.length) spurning(i + 1); else nidurstada(); }
+  function naest(i) { geyma(); if (i + 1 < SPURNINGAR.length) spurning(i + 1); else nidurstada(undefined, true); }
 
   /* ---------- Ein spurning ---------- */
   function spurning(i, fokus) {
@@ -523,61 +534,118 @@
     return ut;
   }
 
-  function tilbodForm(svor, fyrri) {
-    fyrri = fyrri || {};
-    var nafn = h('input', { type: 'text', name: 'nafn', id: 'ef-nafn', autocomplete: 'name', placeholder: T(ORD.nafnPh), required: true, maxlength: '120' });
-    var netfang = h('input', { type: 'email', name: 'netfang', id: 'ef-netfang', autocomplete: 'email', inputmode: 'email', placeholder: T(ORD.netfangPh), required: true, maxlength: '160' });
-    var simi = h('input', { type: 'tel', name: 'simi', id: 'ef-simi', autocomplete: 'tel', inputmode: 'tel', maxlength: '40' });
-    var annad = h('textarea', { name: 'skilabod', id: 'ef-skilabod', rows: '3', placeholder: T(ORD.annadPh), maxlength: '1000' });
-    nafn.value = fyrri.nafn || ''; netfang.value = fyrri.netfang || ''; simi.value = fyrri.simi || ''; annad.value = fyrri.skilabod || '';
+  /* ---------- Sending til Tveir (Formspree) ----------
+     gerd 'svor': sjálfkrafa þegar spurningunum lýkur.
+     gerd 'tilbod': þegar ýtt er á Fá tilboð í þetta. */
+  function sendaTilTveir(svor, gerd, skilabod) {
+    var t = svor.tengilidur || {};
+    var gogn = new FormData();
+    gogn.append('nafn', t.nafn || '');
+    gogn.append('netfang', t.netfang || '');
+    gogn.append('simi', t.simi || '');
+    gogn.append('_replyto', t.netfang || '');
+    gogn.append('_gotcha', st.gildra || '');
+    gogn.append('_subject', gerd === 'tilbod' ? 'Einfalda: beiðni um tilboð af tveir.is' : 'Einfalda: ný svör af tveir.is');
+    gogn.append('gerd', gerd === 'tilbod' ? 'BEIÐNI UM TILBOÐ' : 'Svör (ekki enn beðið um tilboð)');
+    gogn.append('tungumal', enska() ? 'enska' : 'íslenska');
+    if (gerd === 'tilbod') gogn.append('skilabod', skilabod || '');
+    var sam = samantekt(svor); Object.keys(sam).forEach(function (k) { gogn.append(k, sam[k]); });
+    return fetch(FORMSPREE, { method: 'POST', body: gogn, headers: { Accept: 'application/json' } })
+      .then(function (svar) { if (!svar.ok) throw new Error('villa'); return svar; });
+  }
+
+  /* ---------- Fyrsta skrefið: netfang og sími ---------- */
+  function gildNetfang(x) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x); }
+  /* Íslenskt (7 tölustafir) eða erlent númer; bil, punktar, svigar og bandstrik leyfð */
+  function gildurSimi(x) { var hreint = x.replace(/[\s().-]/g, ''); return /^\+?\d{7,15}$/.test(hreint); }
+
+  function tengilidurSkref(fokus) {
+    st.i = -2;
+    var t = st.svor.tengilidur || {};
+    var nafn = h('input', { type: 'text', name: 'nafn', id: 'ef-nafn', autocomplete: 'name', placeholder: T(ORD.nafnPh), maxlength: '120' });
+    var netfang = h('input', { type: 'email', name: 'netfang', id: 'ef-netfang', autocomplete: 'email', inputmode: 'email', placeholder: T(ORD.netfangPh), required: true, maxlength: '160', 'aria-describedby': 'ef-t-stada' });
+    var simi = h('input', { type: 'tel', name: 'simi', id: 'ef-simi', autocomplete: 'tel', inputmode: 'tel', placeholder: T(ORD.simiPh), required: true, maxlength: '40', 'aria-describedby': 'ef-t-stada' });
     var gildra = h('input', { type: 'text', name: '_gotcha', tabindex: '-1', autocomplete: 'off' });
-    var stada = h('p', { 'class': 'ef-form__stada', role: 'status', 'aria-live': 'polite', hidden: true });
-    var senda = h('button', { type: 'submit', 'class': 'btn btn--lg', texti: T(ORD.senda) });
-    var form = h('form', { 'class': 'ef-form', novalidate: true }, [
-      h('label', { 'for': 'ef-nafn' }, [h('span', { texti: T(ORD.nafn) }), nafn]),
+    nafn.value = t.nafn || ''; netfang.value = t.netfang || ''; simi.value = t.simi || '';
+    function vista() { st.svor.tengilidur = { nafn: nafn.value.trim(), netfang: netfang.value.trim(), simi: simi.value.trim() }; geyma(); }
+    [nafn, netfang, simi].forEach(function (x) { x.addEventListener('input', vista); });
+    var stada = h('p', { 'class': 'ef-form__stada ef-form__stada--villa', id: 'ef-t-stada', role: 'status', 'aria-live': 'polite', hidden: true });
+    var afram = h('button', { type: 'submit', 'class': 'btn btn--lg', texti: T(ORD.tengAfram) });
+    var form = h('form', { 'class': 'ef-form ef-form--tengilidur', novalidate: true }, [
+      h('label', { 'class': 'ef-form__heil', 'for': 'ef-nafn' }, [h('span', { texti: T(ORD.nafnValfrjalst) }), nafn]),
       h('label', { 'for': 'ef-netfang' }, [h('span', { texti: T(ORD.netfang) }), netfang]),
-      h('label', { 'for': 'ef-simi' }, [h('span', { texti: T(ORD.simi) }), simi]),
-      h('label', { 'class': 'ef-form__heil', 'for': 'ef-skilabod' }, [h('span', { texti: T(ORD.annad) }), annad]),
+      h('label', { 'for': 'ef-simi' }, [h('span', { texti: T(ORD.simiNr) }), simi]),
       h('div', { 'class': 'hp', 'aria-hidden': 'true' }, [h('label', {}, [T(ORD.gildra), gildra])]),
+      stada,
+      h('div', { 'class': 'ef-form__heil' }, [afram])
+    ]);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var nt = netfang.value.trim(), sm = simi.value.trim();
+      var okN = gildNetfang(nt), okS = gildurSimi(sm);
+      netfang.setAttribute('aria-invalid', String(!okN));
+      simi.setAttribute('aria-invalid', String(!okS));
+      if (!okN || !okS) {
+        stada.textContent = !okN && !okS ? T(ORD.villaBaedi) : (!okN ? T(ORD.villaNetfang) : T(ORD.villaSimi));
+        stada.hidden = false;
+        (okN ? simi : netfang).focus();
+        return;
+      }
+      vista();
+      st.gildra = gildra.value;
+      st.sentSvor = false;
+      spurning(0);
+    });
+    syna([
+      h('p', { 'class': 'ef-merki', texti: T(ORD.tengMerki) }),
+      h('div', { 'class': 'ef-spurning' }, [
+        h('h1', { id: 'ef-s', texti: T(ORD.tengH) }),
+        h('p', { 'class': 'ef-hjalp', texti: T(ORD.tengHjalp) })
+      ]),
+      form,
+      h('p', { 'class': 'ef-smatt', texti: T(ORD.einkalif) })
+    ], fokus);
+  }
+
+  /* Tilboðshlutinn: tengiliðurinn er kominn, svo bara valfrjáls skilaboð og einn takki */
+  function tilbodSvaedi(svor) {
+    var t = svor.tengilidur || {};
+    var annad = h('textarea', { name: 'skilabod', id: 'ef-skilabod', rows: '3', placeholder: T(ORD.annadPh), maxlength: '1000' });
+    annad.value = st.tilbodTexti || '';
+    annad.addEventListener('input', function () { st.tilbodTexti = annad.value; });
+    var stada = h('p', { 'class': 'ef-form__stada', role: 'status', 'aria-live': 'polite', hidden: true });
+    var senda = h('button', { type: 'submit', 'class': 'btn btn--lg', texti: T(ORD.ctaHn) });
+    var form = h('form', { 'class': 'ef-form', novalidate: true }, [
+      (t.netfang || t.simi) ? h('p', { 'class': 'ef-form__heil ef-form__samband', texti: T(ORD.hofumSamband)(t.netfang, t.simi) }) : null,
+      h('label', { 'class': 'ef-form__heil', 'for': 'ef-skilabod' }, [h('span', { texti: T(ORD.annad) }), annad]),
       stada,
       h('div', { 'class': 'ef-form__heil' }, [senda])
     ]);
     function birta(texti, gerd) { stada.textContent = texti; stada.className = 'ef-form__stada ef-form__stada--' + gerd; stada.hidden = false; }
+    function buid() {
+      Array.prototype.forEach.call(form.children, function (x) { if (x !== stada) x.hidden = true; });
+      birta(T(ORD.takk), 'takk');
+    }
+    if (st.tilbodSent) buid();
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      if (senda.disabled) return;
-      var nf = nafn.value.trim(), nt = netfang.value.trim();
-      var gilt = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(nt);
-      nafn.setAttribute('aria-invalid', String(!nf));
-      netfang.setAttribute('aria-invalid', String(!gilt));
-      if (!nf || !gilt) { birta(T(ORD.villa), 'villa'); (nf ? netfang : nafn).focus(); return; }
+      if (senda.disabled || st.tilbodSent) return;
       senda.disabled = true; senda.textContent = T(ORD.sendir);
-      form.setAttribute('data-sending', '');
+      st.tilbodSendir = true;
       stada.hidden = true; stada.textContent = '';
-      var gogn = new FormData();
-      gogn.append('nafn', nf); gogn.append('netfang', nt);
-      gogn.append('simi', simi.value.trim()); gogn.append('skilabod', annad.value.trim());
-      gogn.append('_gotcha', gildra.value);
-      gogn.append('_replyto', nt);
-      gogn.append('_subject', 'Einfalda: beiðni um tilboð af tveir.is');
-      gogn.append('tungumal', enska() ? 'enska' : 'íslenska');
-      var sam = samantekt(svor); Object.keys(sam).forEach(function (k) { gogn.append(k, sam[k]); });
-      fetch(FORMSPREE, { method: 'POST', body: gogn, headers: { Accept: 'application/json' } })
-        .then(function (svar) {
-          if (!svar.ok) throw new Error('villa');
-          form.setAttribute('data-sent', '');
-          Array.prototype.forEach.call(form.children, function (x) { if (x !== stada) x.hidden = true; });
-          birta(T(ORD.takk), 'takk');
-          stada.setAttribute('tabindex', '-1'); stada.focus();
+      sendaTilTveir(svor, 'tilbod', annad.value.trim())
+        .then(function () {
+          st.tilbodSendir = false; st.tilbodSent = true;
+          buid(); stada.setAttribute('tabindex', '-1'); stada.focus();
           try { if (window.gtag) window.gtag('event', 'einfalda_tilbod'); } catch (er) { /* ekkert */ }
         })
-        .catch(function () { form.removeAttribute('data-sending'); birta(T(ORD.netvilla), 'villa'); senda.disabled = false; senda.textContent = T(ORD.senda); });
+        .catch(function () { st.tilbodSendir = false; birta(T(ORD.netvilla), 'villa'); senda.disabled = false; senda.textContent = T(ORD.ctaHn); });
     });
     return form;
   }
 
-  /* fyrri: gildi úr opnu formi þegar skipt er um tungumál */
-  function nidurstada(fokus, fyrri) {
+  /* nytt: true þegar spurningunum var að ljúka (þá fara svörin sjálfkrafa til Tveir) */
+  function nidurstada(fokus, nytt) {
     st.i = SPURNINGAR.length;
     var svor = st.svor;
     var verk = radLisi(svor);
@@ -610,17 +678,11 @@
     var markmid = (svor.markmid || []).map(function (m) { return MARKMID_SETNING[m] ? T(MARKMID_SETNING[m]) : null; }).filter(Boolean);
     var ord = typeof svor.ord === 'string' ? svor.ord.trim() : '';
 
-    var formSvid = h('div', { 'class': 'ef-form-svid', hidden: true });
-    var cta = h('button', { type: 'button', 'class': 'btn btn--lg', 'aria-expanded': 'false', 'aria-controls': 'ef-form-svid', texti: T(ORD.ctaHn) });
-    formSvid.id = 'ef-form-svid';
-    function opnaForm(gildi, fokusInn) {
-      if (!formSvid.firstChild) formSvid.appendChild(tilbodForm(svor, gildi));
-      formSvid.hidden = false; cta.hidden = true; cta.setAttribute('aria-expanded', 'true');
-      if (fokusInn) { var f = formSvid.querySelector('input'); if (f) f.focus(); }
-    }
-    cta.addEventListener('click', function () { opnaForm(null, true); });
     var aftur = h('button', { type: 'button', 'class': 'ef-til-baka ef-aftur', texti: T(ORD.aftur) });
-    aftur.addEventListener('click', function () { st.svor = {}; geyma(); spurning(0); });
+    aftur.addEventListener('click', function () {
+      /* Tengiliðurinn helst, svörin hreinsast */
+      st.svor = { tengilidur: st.svor.tengilidur }; st.tilbodSent = false; st.tilbodTexti = ''; geyma(); tengilidurSkref();
+    });
 
     syna([
       h('div', { 'class': 'ef-plan__haus' }, [
@@ -650,14 +712,15 @@
         h('h2', { texti: T(ORD.ctaH) }),
         h('p', { 'class': 'ef-loford', texti: T(ORD.loford) }),
         h('p', { texti: T(ORD.ctaP) }),
-        h('div', { 'class': 'ef-lok__takkar' }, [cta]),
-        formSvid,
+        tilbodSvaedi(svor),
         h('p', { 'class': 'ef-lok__smatt', texti: T(ORD.einkalif) })
       ]),
       h('div', { 'class': 'ef-stjorn' }, [aftur])
     ], fokus);
-    if (fyrri) opnaForm(fyrri, false);
-    if (fokus !== false) {
+
+    if (nytt && !st.sentSvor) {
+      st.sentSvor = true;
+      sendaTilTveir(svor, 'svor').catch(function () { st.sentSvor = false; });
       try { if (window.gtag) window.gtag('event', 'einfalda_plan'); } catch (e) { /* ekkert */ }
     }
   }
@@ -677,20 +740,23 @@
 
   /* IS/EN rofinn (main.js) breytir lang á <html>: teikna það sem sést aftur á nýja málinu */
   new MutationObserver(function () {
-    if (st.i >= 0 && st.i < SPURNINGAR.length) spurning(st.i, false);
-    else if (st.i === SPURNINGAR.length) {
-      var form = svid.querySelector('.ef-form');
-      if (form && (form.hasAttribute('data-sent') || form.hasAttribute('data-sending'))) return; /* Búið eða verið að senda: ekki teikna yfir */
-      var fyrri = form ? { nafn: form.nafn.value, netfang: form.netfang.value, simi: form.simi.value, skilabod: form.skilabod.value } : null;
-      nidurstada(false, fyrri);
-    }
+    if (st.i === -2) tengilidurSkref(false);
+    else if (st.i >= 0 && st.i < SPURNINGAR.length) spurning(st.i, false);
+    else if (st.i === SPURNINGAR.length && !st.tilbodSendir) nidurstada(false);
     var sa = svid.querySelector('[data-ef="sja-aftur"]');
     if (sa) sa.textContent = T(ORD.sjaAftur);
     merkjaMal();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
   svid.addEventListener('click', function (e) {
-    if (e.target.closest('[data-ef="byrja"]')) { st.svor = {}; spurning(0); return; }
-    if (e.target.closest('[data-ef="sja-aftur"]') && klaradi(vistad)) { st.svor = vistad; nidurstada(); }
+    if (e.target.closest('[data-ef="byrja"]')) {
+      /* Ný umferð: tengiliður úr fyrri heimsókn er fylltur inn til þæginda */
+      var fyrri = (vistad && vistad.tengilidur) || st.svor.tengilidur;
+      st.svor = fyrri ? { tengilidur: fyrri } : {};
+      st.tilbodSent = false; st.tilbodTexti = '';
+      tengilidurSkref();
+      return;
+    }
+    if (e.target.closest('[data-ef="sja-aftur"]') && klaradi(vistad)) { st.svor = vistad; st.sentSvor = true; nidurstada(); }
   });
 })();
