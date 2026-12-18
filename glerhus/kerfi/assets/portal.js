@@ -592,7 +592,7 @@ function setjaTolu(n, fjoldi) {
    síðurnar eru í valmyndinni og pinninn festir þær í hausinn.
    Geymt í þessum vafra, eftir notanda.
    ------------------------------------------------------------------ */
-const HAUS_SJALFGEFID = ['stjornbord.html', 'tillogur.html', 'samskipti.html', 'dagatal.html', 'bokhald.html'];
+const HAUS_SJALFGEFID = ['stjornbord.html', 'tillogur.html', 'samskipti.html', 'dagatal.html', 'bokhald.html', 'felagar.html'];
 const hausLykill = (ek) => 'glerhus-tveir-haus-' + ek.id;
 function festarSidur(ek) {
   try {
