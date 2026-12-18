@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="assets/css/glans.css">
 <link rel="stylesheet" href="assets/css/themu-litir.css">
 <link rel="stylesheet" href="assets/css/themu.css">
-<link rel="stylesheet" href="assets/css/einfalda.css?v=2">
+<link rel="stylesheet" href="assets/css/einfalda.css?v=4">
 <script src="assets/js/themu.js"></script>
 <script src="assets/js/glans.js"></script>
 
@@ -82,15 +82,62 @@
   <div class="wrap">
 
     <!-- Allt ferlið er teiknað af assets/js/einfalda.js inn í #ef -->
-    <section class="ef" id="ef" aria-live="polite">
+    <section class="ef" id="ef">
       <div class="ef-byrjun">
-        <span class="badge" data-en="For parents who run a business">Fyrir foreldra í rekstri</span>
-        <h1 data-en-html="Let the computer work, <em>while you are with your family.</em>">Láttu tölvuna vinna, <em>á meðan þú ert með fjölskyldunni.</em></h1>
-        <p class="lead" data-en="You run a business and want more time with your family, to work from home or to do other things while the business runs. Answer a few short questions, one at a time, and see what the computer can take off your hands.">Þú rekur fyrirtæki og vilt meiri tíma með fjölskyldunni, vinna meira heima eða sinna öðru á meðan reksturinn gengur. Svaraðu nokkrum stuttum spurningum, einni í einu, og sjáðu hvað tölvan getur tekið af þér.</p>
-        <div class="hero-ctas">
-          <button type="button" class="btn btn--lg" data-ef="byrja" data-en="Start">Byrja</button>
+
+        <div class="ef-hetja">
+          <div class="ef-hetja__texti">
+            <span class="badge" data-en="For parents who run a business">Fyrir foreldra í rekstri</span>
+            <h1 data-en-html="The computer handles the evening work. <em>You get to be with your family.</em>">Tölvan sér um kvöldverkin. <em>Þú færð að vera með fjölskyldunni.</em></h1>
+            <p class="lead" data-en="Invoices, quotes, bookings and the same questions over and over. Answer a few short questions and see what the computer can take off your hands, so you have time for what matters.">Reikningar, tilboð, bókanir og sömu spurningarnar aftur og aftur. Svaraðu nokkrum stuttum spurningum og sjáðu hvað tölvan getur tekið af þér, svo þú hafir tíma fyrir það sem skiptir máli.</p>
+            <div class="hero-ctas">
+              <button type="button" class="btn btn--lg" data-ef="byrja" data-en="Start">Byrja</button>
+            </div>
+            <p class="ef-smatt" data-en="Ten short questions, one at a time. Your answers only go to Tveir if you ask for a quote at the end.">Tíu stuttar spurningar, ein í einu. Svörin fara bara til Tveir ef þú biður um tilboð í lokin.</p>
+          </div>
+
+          <!-- Kvöldið þitt: myndræn saga, verkin hverfa ein af öðrum -->
+          <figure class="ef-kvold" aria-label="Dæmi um kvöld þar sem tölvan sér um verkin" data-en-label="Example of an evening where the computer handles the tasks">
+            <div class="ef-kvold__haus">
+              <span class="ef-kvold__tungl" aria-hidden="true"></span>
+              <span data-en="Tuesday evening">Þriðjudagskvöld</span>
+            </div>
+            <ol class="ef-kvold__listi">
+              <li class="ef-kvold__lif"><time>18:00</time><span data-en="Dinner with the kids">Kvöldmatur með krökkunum</span></li>
+              <li class="ef-kvold__lif"><time>19:15</time><span data-en="Handball practice">Handboltaæfing</span></li>
+              <li class="ef-kvold__verk" style="--r:0"><time>21:00</time><span class="ef-kvold__heiti" data-en="Send invoices">Senda reikninga</span><b data-en="Sent automatically">Sent sjálfkrafa</b></li>
+              <li class="ef-kvold__verk" style="--r:1"><time>21:30</time><span class="ef-kvold__heiti" data-en="Answer the same questions">Svara sömu spurningunum</span><b data-en="Answered">Svarað</b></li>
+              <li class="ef-kvold__verk" style="--r:2"><time>22:00</time><span class="ef-kvold__heiti" data-en="Quote for tomorrow">Tilboð fyrir morgundaginn</span><b data-en="Draft ready">Uppkast tilbúið</b></li>
+            </ol>
+            <figcaption class="ef-kvold__fotur"><span class="ef-kvold__hjarta" aria-hidden="true"></span><span data-en="The evening is yours.">Kvöldið er þitt.</span></figcaption>
+          </figure>
         </div>
-        <p class="ef-smatt" data-en="Takes about two minutes. Your answers only go to Tveir if you ask for a quote at the end.">Tekur um tvær mínútur. Svörin fara bara til Tveir ef þú biður um tilboð í lokin.</p>
+
+        <ul class="ef-traust">
+          <li data-en="No tech skills needed">Engin tækniþekking nauðsynleg</li>
+          <li data-en="We teach you along the way">Við kennum þér í leiðinni</li>
+          <li data-en="Built on the tools you already use">Byggt á forritunum sem þú notar nú þegar</li>
+        </ul>
+
+        <section class="ef-pepp ef-pepp--stor" aria-labelledby="ef-pepp-byrjun">
+          <span class="ef-pepp__merki" aria-hidden="true"></span>
+          <h2 id="ef-pepp-byrjun" data-en="We are here to make your life better">Við erum hér til að létta þér lífið</h2>
+          <p data-en="Your business should work for you, not take your evenings. Technology is there to give you time for what matters: your family, your health and yourself. You don’t need to know anything about it first. We take it one step at a time, with you.">Reksturinn á að vinna fyrir þig, ekki taka af þér kvöldin. Tæknin er til staðar svo þú hafir tíma fyrir það sem skiptir máli: fjölskylduna, heilsuna og þig. Þú þarft ekki að kunna neitt fyrir fram. Við tökum eitt skref í einu, með þér.</p>
+        </section>
+
+        <section class="ef-skrefin" aria-labelledby="ef-skref-byrjun">
+          <h2 id="ef-skref-byrjun" data-en="How it works">Svona gengur þetta fyrir sig</h2>
+          <ol>
+            <li><h3 data-en="Answer the questions">Svaraðu spurningunum</h3><p data-en="Ten short questions about your business and your week. Mostly taps.">Tíu stuttar spurningar um reksturinn og vikuna þína. Flestum svarar þú með því að smella.</p></li>
+            <li><h3 data-en="See what you can hand off">Sjáðu hvað tölvan getur tekið við</h3><p data-en="You see what the computer can take off your hands, based on your own answers.">Þú sérð hvað tölvan getur tekið af þér, út frá þínum eigin svörum.</p></li>
+            <li><h3 data-en="Get a quote, training included">Fáðu tilboð, með kennslu</h3><p data-en="If you like it, we set it up with you and teach you how it works along the way.">Ef þér líst vel á þetta setjum við það upp með þér og kennum þér á það í leiðinni.</p></li>
+          </ol>
+        </section>
+
+        <div class="ef-byrjun__lok">
+          <button type="button" class="btn btn--lg" data-ef="byrja" data-en="Start the questions">Byrja á spurningunum</button>
+        </div>
+
       </div>
       <noscript><p class="ef-smatt">Þetta virkar bara með JavaScript. This only works with JavaScript.</p></noscript>
     </section>
@@ -109,6 +156,6 @@
 
 <script src="assets/js/rakning.js" defer></script>
 <script src="assets/js/main.js" defer></script>
-<script src="assets/js/einfalda.js?v=2" defer></script>
+<script src="assets/js/einfalda.js?v=4" defer></script>
 </body>
 </html>
