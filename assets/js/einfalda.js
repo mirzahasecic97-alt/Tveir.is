@@ -56,9 +56,10 @@
         ['verslun', { is: 'Verslun eða netverslun', en: 'Shop or online shop' }],
         ['veitingar', { is: 'Veitingar eða kaffihús', en: 'Restaurant or café' }],
         ['radgjof', { is: 'Ráðgjöf eða sérfræðiþjónusta', en: 'Consulting or professional services' }, { is: 'Bókhald, lögfræði, hönnun, markaðsmál', en: 'Accounting, law, design, marketing' }],
-        ['annad', { is: 'Eitthvað annað', en: 'Something else' }]
+        ['annad', { is: 'Eitthvað annað', en: 'Something else' }],
+        ['enginn', { is: 'Ég er ekki með rekstur', en: 'I don’t run a business' }, { is: 'Mig langar bara í meiri frítíma', en: 'I just want more free time' }]
       ] },
-    { id: 'folk', gerd: 'einn',
+    { id: 'folk', gerd: 'einn', synd: function (s) { return s.rekstur !== 'enginn'; },
       texti: { is: 'Hvað eruð þið mörg í rekstrinum?', en: 'How many people work in the business?' },
       valkostir: [
         ['eg', { is: 'Bara ég', en: 'Just me' }],
@@ -352,10 +353,18 @@
   }
   function stjorn(i, afram, auka) {
     var til = h('button', { type: 'button', 'class': 'ef-til-baka', texti: T(ORD.tilBaka) });
-    til.addEventListener('click', function () { if (i > 0) spurning(i - 1); else tengilidurSkref(); });
+    til.addEventListener('click', function () { if (i > 0) spurning(fyrri(i)); else tengilidurSkref(); });
     return h('div', { 'class': 'ef-stjorn' }, [til, h('div', { 'class': 'ef-stjorn__haegri' }, [auka, afram])]);
   }
-  function naest(i) { geyma(); if (i + 1 < SPURNINGAR.length) spurning(i + 1); else nidurstada(undefined, true); }
+  /* Spurningar sem eiga ekki við (t.d. starfsmannafjöldi án reksturs) hoppast yfir */
+  function synileg(i) { var s = SPURNINGAR[i]; return !s.synd || s.synd(st.svor); }
+  function naest(i) {
+    geyma();
+    var j = i + 1;
+    while (j < SPURNINGAR.length && !synileg(j)) { delete st.svor[SPURNINGAR[j].id]; j++; }
+    if (j < SPURNINGAR.length) spurning(j); else nidurstada(undefined, true);
+  }
+  function fyrri(i) { var j = i - 1; while (j > 0 && !synileg(j)) j--; return j; }
 
   /* ---------- Ein spurning ---------- */
   function spurning(i, fokus) {
