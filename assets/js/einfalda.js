@@ -233,8 +233,11 @@
     markmidInn: { is: 'Þetta er það sem þú vilt gera við tímann sem losnar. Það er markmiðið okkar líka.', en: 'This is what you want to do with the time you get back. That is our goal too.' },
     thuSkrifadir: { is: 'Þú skrifaðir', en: 'You wrote' },
     tokumMed: { is: 'Við tökum það sérstaklega með í tilboðið.', en: 'We’ll make sure the quote covers it.' },
-    listiH: { is: 'Það sem við myndum gera fyrir þig', en: 'What we would do for you' },
-    thuSagdir: { is: 'Í dag: ', en: 'Right now: ' },
+    listiH: { is: 'Þetta myndum við taka af þér', en: 'This is what we would take off your hands' },
+    fyrirsognSkyring: { is: 'Þetta er tíminn sem verkin taka þig í dag, samkvæmt þínum svörum.', en: 'That is the time these tasks take you today, by your own answers.' },
+    adstodStutt: { is: 'Þú nærð í okkur allan sólarhringinn ef eitthvað kemur upp.', en: 'You can reach us 24/7 if anything comes up.' },
+    takkTilbod: { is: function (n, s) { return 'Takk! Við förum yfir þetta og höfum samband' + (n ? ' á ' + n : '') + (n && s ? ' eða' : '') + (s ? ' í síma ' + s : '') + ' fljótlega.'; }, en: function (n, s) { return 'Thank you! We\u2019ll go through this and get in touch' + (n ? ' at ' + n : '') + (n && s ? ' or' : '') + (s ? ' on ' + s : '') + ' soon.'; } },
+    thuSagdir: { is: 'Tekur þig í dag: ', en: 'Takes you today: ' },
     mest: { is: 'Tekur mestan tíma hjá þér', en: 'Takes you the most time' },
     pepH: { is: 'Við erum hér til að létta þér lífið', en: 'We are here to make your life better' },
     pepP: { is: 'Tæknin er til staðar svo þú hafir tíma fyrir það sem skiptir máli. Þú þarft ekki að kunna neitt fyrir fram og þú þarft ekki að finna út úr þessu á eigin spýtur. Við tökum eitt skref í einu, með þér.', en: 'Technology is there to give you time for what matters. You don’t need to know anything about it first, and you don’t have to figure it out on your own. We take it one step at a time, with you.' },
@@ -616,33 +619,48 @@
     ], fokus);
   }
 
-  /* Tilboðshlutinn: tengiliðurinn er kominn, svo bara valfrjáls skilaboð og einn takki */
-  function tilbodSvaedi(svor) {
+  /* Ein skýr setning á hvert atriði: hvað það þýðir fyrir þig */
+  var FYRIR = {
+    reikningar: { is: 'Þú þarft ekki lengur að setjast niður á kvöldin til að búa til reikninga.', en: 'You no longer sit down in the evening to make invoices.' },
+    innheimta: { is: 'Þú þarft ekki lengur að muna hver skuldar hvað eða elta greiðslur.', en: 'You no longer have to remember who owes what or chase payments.' },
+    tilbod: { is: 'Þú skrifar nokkra punkta og tilboðið er tilbúið til að senda.', en: 'You jot down a few notes and the quote is ready to send.' },
+    bokanir: { is: 'Þú hættir að svara í síma til að finna lausan tíma.', en: 'You stop answering the phone to find a free slot.' },
+    spurningar: { is: 'Þú svarar bara því sem þarf virkilega á þér að halda.', en: 'You only answer what really needs you.' },
+    postur: { is: 'Í innhólfinu er bara það sem þú þarft að svara og svörin eru tilbúin.', en: 'Your inbox only holds what you need to answer, with replies ready to go.' },
+    samfelag: { is: 'Þú þarft ekki að hugsa um samfélagsmiðla á hverjum degi.', en: 'You don\u2019t have to think about social media every day.' },
+    vaktir: { is: 'Starfsfólkið sér vaktirnar sínar án þess að hringja í þig.', en: 'Your staff see their shifts without calling you.' },
+    bokhald: { is: 'Enginn bunki af kvittunum um mánaðamót.', en: 'No pile of receipts at the end of the month.' },
+    yfirlit: { is: 'Þú sérð hvernig gengur á einum stað, án þess að taka saman tölur.', en: 'You see how things are going in one place, without adding up numbers.' },
+    gervi: { is: 'Við kennum þér að nota hana í daglegu starfi, skref fyrir skref.', en: 'We teach you to use it in your daily work, step by step.' }
+  };
+
+  /* Fyrirsögnin: tíminn sem verkin taka í dag, eftir þeirra eigin svörum */
+  function fyrirsogn(sam) {
+    var en = enska();
+    if (!sam) return en ? 'This is what we can take off your hands.' : 'Þetta getum við tekið af þér.';
+    var tala;
+    if (sam.hi === null) tala = en ? sam.lo + ' or more hours' : sam.lo + ' klst. eða meira';
+    else if (sam.lo === 0) tala = en ? 'up to ' + sam.hi + (sam.hi === 1 ? ' hour' : ' hours') : 'allt að ' + sam.hi + ' klst.';
+    else if (sam.lo === sam.hi) tala = en ? sam.lo + ' hours' : sam.lo + ' klst.';
+    else tala = en ? sam.lo + ' to ' + sam.hi + ' hours' : sam.lo + ' til ' + sam.hi + ' klst.';
+    return en ? 'You could get <em>' + tala + '</em> a week back.' : 'Þú gætir fengið <em>' + tala + '</em> á viku til baka.';
+  }
+
+  /* Takkinn í lokin: einn smellur sendir beiðni um tilboð */
+  function tilbodTakki(svor) {
     var t = svor.tengilidur || {};
-    var annad = h('textarea', { name: 'skilabod', id: 'ef-skilabod', rows: '3', placeholder: T(ORD.annadPh), maxlength: '1000' });
-    annad.value = st.tilbodTexti || '';
-    annad.addEventListener('input', function () { st.tilbodTexti = annad.value; });
     var stada = h('p', { 'class': 'ef-form__stada', role: 'status', 'aria-live': 'polite', hidden: true });
-    var senda = h('button', { type: 'submit', 'class': 'btn btn--lg', texti: T(ORD.ctaHn) });
-    var form = h('form', { 'class': 'ef-form', novalidate: true }, [
-      (t.netfang || t.simi) ? h('p', { 'class': 'ef-form__heil ef-form__samband', texti: T(ORD.hofumSamband)(t.netfang, t.simi) }) : null,
-      h('label', { 'class': 'ef-form__heil', 'for': 'ef-skilabod' }, [h('span', { texti: T(ORD.annad) }), annad]),
-      stada,
-      h('div', { 'class': 'ef-form__heil' }, [senda])
-    ]);
+    var senda = h('button', { type: 'button', 'class': 'btn btn--lg ef-tilbod__takki', texti: T(ORD.ctaHn) });
+    var svaedi = h('div', { 'class': 'ef-tilbod' }, [senda, stada]);
     function birta(texti, gerd) { stada.textContent = texti; stada.className = 'ef-form__stada ef-form__stada--' + gerd; stada.hidden = false; }
-    function buid() {
-      Array.prototype.forEach.call(form.children, function (x) { if (x !== stada) x.hidden = true; });
-      birta(T(ORD.takk), 'takk');
-    }
+    function buid() { senda.hidden = true; birta(T(ORD.takkTilbod)(t.netfang, t.simi), 'takk'); }
     if (st.tilbodSent) buid();
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
+    senda.addEventListener('click', function () {
       if (senda.disabled || st.tilbodSent) return;
       senda.disabled = true; senda.textContent = T(ORD.sendir);
       st.tilbodSendir = true;
       stada.hidden = true; stada.textContent = '';
-      sendaTilTveir(svor, 'tilbod', annad.value.trim())
+      sendaTilTveir(svor, 'tilbod', '')
         .then(function () {
           st.tilbodSendir = false; st.tilbodSent = true;
           buid(); stada.setAttribute('tabindex', '-1'); stada.focus();
@@ -650,7 +668,7 @@
         })
         .catch(function () { st.tilbodSendir = false; birta(T(ORD.netvilla), 'villa'); senda.disabled = false; senda.textContent = T(ORD.ctaHn); });
     });
-    return form;
+    return svaedi;
   }
 
   /* nytt: true þegar spurningunum var að ljúka (þá fara svörin sjálfkrafa til Tveir) */
@@ -660,69 +678,41 @@
     var verk = radLisi(svor);
     var sam = samtals(svor);
 
-    /* „Tekur mestan tíma“: bara merkt ef eitt verk sker sig úr */
-    var mestId = verk.length > 1 && vaegi(svor, verk[0]) > vaegi(svor, verk[1]) ? verk[0] : null;
-
-    var kortin = verk.map(function (v) {
+    var atridi = verk.map(function (v) {
       var t = timabil((svor.klst || {})[v]);
-      return kort(RAD[v], { mest: v === mestId, med: RAD[v].med ? RAD[v].med(svor) : null, timi: t ? bil(t[0], t[1]) + ' ' + klstOrd(t[1]) : null });
+      return { titill: RAD[v].titill, fyrir: FYRIR[v], timi: t ? bil(t[0], t[1]) + ' ' + klstOrd(t[1]) : null };
     });
-    if (svor.gervi === 'aldrei') kortin.push(kort(GERVI_KORT, {}));
+    if (svor.gervi === 'aldrei') atridi.push({ titill: GERVI_KORT.titill, fyrir: FYRIR.gervi, timi: null });
 
-    /* Yfirlitið efst: þeirra eigin tölur */
-    var fjoldi = verk.length;
-    var hvenaer = HVENAER_SETNING[svor.hvenaer];
-    var yfirlit = h('div', { 'class': 'ef-yfirlit' + (sam ? '' : ' ef-yfirlit--litid') }, [
-      sam ? h('div', { 'class': 'ef-yfirlit__adal' }, [
-        h('span', { 'class': 'ef-yfirlit__merki', texti: T(ORD.samtalsMerki) }),
-        (function (hl) { return h('p', { 'class': 'ef-yfirlit__tala' }, [hl[0] ? h('span', { 'class': 'ef-yfirlit__forskeyti', texti: hl[0] }) : null, h('strong', { texti: hl[1] }), h('span', { texti: klstOrd(sam.hi) })]); })(bilHlutar(sam.lo, sam.hi)),
-        h('p', { 'class': 'ef-yfirlit__skyring', texti: T(ORD.samtalsSkyring) })
-      ]) : null,
-      h('ul', { 'class': 'ef-yfirlit__hlid' }, [
-        h('li', {}, [h('strong', { texti: String(fjoldi) }), h('span', { texti: T(fjoldi === 1 ? ORD.verkEitt : ORD.verkFjoldi) })]),
-        hvenaer ? h('li', {}, [h('span', { 'class': 'ef-yfirlit__litid', texti: T(ORD.oftast) }), h('span', { texti: T(hvenaer) })]) : null
-      ])
-    ]);
-
-    var markmid = (svor.markmid || []).map(function (m) { return MARKMID_SETNING[m] ? T(MARKMID_SETNING[m]) : null; }).filter(Boolean);
-    var ord = typeof svor.ord === 'string' ? svor.ord.trim() : '';
+    var listi = h('ol', { 'class': 'ef-skyrsla' }, atridi.map(function (a, n) {
+      return h('li', { 'class': 'ef-skyrsla__atridi' }, [
+        h('span', { 'class': 'ef-skyrsla__nr', 'aria-hidden': 'true', texti: String(n + 1) }),
+        h('div', { 'class': 'ef-skyrsla__texti' }, [
+          h('h3', { texti: T(a.titill) }),
+          h('p', { texti: T(a.fyrir) }),
+          a.timi ? h('p', { 'class': 'ef-skyrsla__timi', texti: T(ORD.thuSagdir) + a.timi }) : null
+        ])
+      ]);
+    }));
 
     var aftur = h('button', { type: 'button', 'class': 'ef-til-baka ef-aftur', texti: T(ORD.aftur) });
     aftur.addEventListener('click', function () {
       /* Tengiliðurinn helst, svörin hreinsast */
-      st.svor = { tengilidur: st.svor.tengilidur }; st.tilbodSent = false; st.tilbodTexti = ''; geyma(); tengilidurSkref();
+      st.svor = { tengilidur: st.svor.tengilidur }; st.tilbodSent = false; geyma(); tengilidurSkref();
     });
 
     syna([
       h('div', { 'class': 'ef-plan__haus' }, [
         h('p', { 'class': 'ef-merki', texti: T(ORD.badge) }),
-        h('h1', { html: T(ORD.h1) }),
-        markmid.length ? h('p', { 'class': 'lead', texti: T(ORD.markmidInn) }) : null,
-        markmid.length ? h('ul', { 'class': 'ef-markmid' }, markmid.map(function (m) { return h('li', { texti: m }); })) : null
+        h('h1', { html: fyrirsogn(sam) }),
+        sam ? h('p', { 'class': 'lead', texti: T(ORD.fyrirsognSkyring) }) : null
       ]),
-      yfirlit,
-      ord ? h('figure', { 'class': 'ef-tilvitnun' }, [
-        h('figcaption', { texti: T(ORD.thuSkrifadir) }),
-        h('blockquote', {}, [h('p', { texti: (enska() ? '“' + ord + '”' : '„' + ord + '“') })]),
-        h('p', { 'class': 'ef-tilvitnun__svar', texti: T(ORD.tokumMed) })
-      ]) : null,
       h('h2', { 'class': 'ef-plan__undir', texti: T(ORD.listiH) }),
-      h('ol', { 'class': 'ef-plan__listi' }, kortin),
-      h('section', { 'class': 'ef-pepp', 'aria-labelledby': 'ef-pepp-h' }, [
-        h('h2', { id: 'ef-pepp-h', texti: T(ORD.pepH) }),
-        h('p', { texti: T(ORD.pepP) }),
-        h('p', { 'class': 'ef-pepp__adstod', texti: T(ORD.adstod) })
-      ]),
-      h('section', { 'class': 'ef-skrefin', 'aria-labelledby': 'ef-skref-h' }, [
-        h('h2', { id: 'ef-skref-h', texti: T(ORD.skrefH) }),
-        h('ol', {}, ORD.skref.map(function (sk) { return h('li', {}, [h('h3', { texti: T(sk[0]) }), h('p', { texti: T(sk[1]) })]); }))
-      ]),
+      listi,
       h('div', { 'class': 'ef-lok', id: 'tilbod' }, [
-        h('h2', { texti: T(ORD.ctaH) }),
-        h('p', { 'class': 'ef-loford', texti: T(ORD.loford) }),
-        h('p', { texti: T(ORD.ctaP) }),
-        tilbodSvaedi(svor),
-        h('p', { 'class': 'ef-lok__smatt', texti: T(ORD.einkalif) })
+        h('p', { 'class': 'ef-lok__lina', texti: T(ORD.loford) }),
+        h('p', { 'class': 'ef-lok__lina', texti: T(ORD.adstodStutt) }),
+        tilbodTakki(svor)
       ]),
       h('div', { 'class': 'ef-stjorn' }, [aftur])
     ], fokus);

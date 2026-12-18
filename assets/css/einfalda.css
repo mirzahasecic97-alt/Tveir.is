@@ -24,7 +24,8 @@
 .ef-hetja { display: grid; gap: clamp(40px, 6vw, 72px); align-items: start; }
 @media (min-width: 900px) { .ef-hetja { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: center; } }
 .ef-hetja h1 { margin-top: 14px; font-size: clamp(32px, 22px + 2.2vw, 50px); line-height: 1.1; letter-spacing: -.02em; max-width: 15em; }
-.ef-hetja h1 em, .ef-plan__haus h1 em { color: inherit; }
+.ef-hetja h1 em { color: inherit; }
+.ef-plan__haus h1 em { color: var(--ef-texti); white-space: nowrap; }
 .ef-hetja .lead { margin-top: 18px; max-width: 520px; }
 .ef-byrja-texti { margin: 28px 0 0; font: 600 clamp(17px, 16px + .3vw, 19px)/1.4 var(--f-body); color: var(--ink); }
 .ef-hetja .btn--lg, .ef-byrjun__lok .btn--lg { min-height: 58px; padding: 18px 40px; font-size: 18px; }
@@ -176,11 +177,25 @@
 .ef-kort__med { margin-top: 8px; font-size: 15px; line-height: 1.55; color: var(--soft); }
 .ef-kort__timi { margin-top: 10px; font: 600 14.5px/1.3 var(--f-body); color: var(--ink); }
 
+/* Skýrslan: númeraður listi, ein setning á atriði */
+.ef-skyrsla { list-style: none; padding: 0; margin: 18px 0 0; border-top: 1px solid var(--ef-lina); }
+.ef-skyrsla__atridi { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; padding: 22px 0; border-bottom: 1px solid var(--ef-lina); }
+.ef-skyrsla__nr { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--acc); display: grid; place-items: center; font: 600 15px/1 var(--f-head); color: var(--ef-texti); }
+.ef-skyrsla h3 { font-size: clamp(18px, 16px + .5vw, 21px); line-height: 1.3; padding-top: 4px; }
+.ef-skyrsla p { margin-top: 6px; font-size: 16px; line-height: 1.55; color: var(--ink); }
+.ef-skyrsla .ef-skyrsla__timi { margin-top: 8px; font-size: 14.5px; color: var(--soft); }
+
+/* Endirinn: tvær stuttar línur og einn takki */
+.ef-lok__lina { max-width: 560px; }
+.ef-lok__lina + .ef-lok__lina { margin-top: 4px !important; color: var(--soft) !important; }
+.ef-tilbod { margin-top: 22px; display: grid; gap: 14px; justify-items: start; }
+.ef-tilbod__takki { min-height: 58px; padding: 18px 44px; font-size: 18px; }
+
 /* Við erum hér (á niðurstöðunni) */
 .ef-svaedi .ef-pepp { margin-top: clamp(40px, 6vw, 56px); }
 .ef-svaedi .ef-pepp h2 { font-size: var(--fs-h2-sm); }
 
-.ef-lok { margin-top: clamp(40px, 6vw, 56px); padding: clamp(22px, 3.4vw, 32px); border: 1px solid var(--ef-lina); border-radius: 16px; background: var(--ef-flotur); }
+.ef-lok { margin-top: clamp(36px, 5vw, 52px); }
 .ef-lok h2 { font-size: var(--fs-h2-sm); }
 .ef-lok p { margin-top: 10px; color: var(--ink); font-size: 16px; line-height: 1.6; }
 .ef-lok .ef-loford { margin-top: 14px; }
@@ -215,7 +230,8 @@
   .ef-stjorn .ef-stjorn__haegri { flex: 1; justify-content: flex-end; }
   .ef-stjorn .btn { flex: 1; }
   .ef-form { grid-template-columns: minmax(0, 1fr); }
-  .ef-form .btn, .ef-lok__takkar .btn, .ef-byrjun__lok .btn { width: 100%; }
+  .ef-form .btn, .ef-lok__takkar .btn, .ef-byrjun__lok .btn, .ef-tilbod__takki { width: 100%; }
+  .ef-tilbod { justify-items: stretch; }
   .ef-hetja .hero-ctas .btn { flex: 1 1 100%; }
   .ef-traust { flex-direction: column; }
 }
