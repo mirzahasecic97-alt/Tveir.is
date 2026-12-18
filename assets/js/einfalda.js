@@ -1,284 +1,314 @@
 /* ==========================================================================
-   Tveir.is: einfalda.html (drög)
-   Fyrir foreldra sem reka fyrirtæki. Ein spurning í einu. Svörin segja
-   Tveir hvað fólk þarf. Í lokin sér fólk hvað tölvan getur tekið af því,
-   út frá sínum eigin tölum, og getur beðið um tilboð með kennslu.
-   Svörin fara bara til Tveir þegar beðið er um tilboð (Formspree).
-   Allur texti er á íslensku og ensku: { is: '', en: '' }.
+   Tveir.is: einfalda.html (og /bs/ á bosnísku)
+   Við seljum tíma til baka, ekki tækni. Þrjár leiðir:
+     rekstur  Ég er með rekstur
+     fritimi  Mig langar í meiri frítíma
+     stofna   Mig langar að stofna fyrirtæki (Leiðin að fyrstu sölunni)
+   Fyrst netfang og sími, svo ein spurning í einu. Svörin fara sjálfkrafa
+   til Tveir þegar spurningunum lýkur; takkinn í lokin sendir beiðni.
+   Allur texti er { is, en, bs }. Tungumálið kemur úr <html lang>.
    ========================================================================== */
 (function () {
   'use strict';
 
   var svid = document.getElementById('ef');
   if (!svid) return;
-  var LYKILL = 'tveir-einfalda-v3';
+  var LYKILL = 'tveir-einfalda-v4';
   var FORMSPREE = 'https://formspree.io/f/xqpzylpb';
   var kyrrt = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function enska() { return document.documentElement.lang === 'en'; }
+  function mal() { var l = document.documentElement.lang; return l === 'en' ? 'en' : (l === 'bs' ? 'bs' : 'is'); }
   /* Texti á réttu máli. T fyrir síðuna, TI alltaf á íslensku (samantekt fyrir Tveir) */
-  function T(x) { return x == null ? '' : (typeof x === 'string' ? x : (enska() ? x.en : x.is)); }
-  function TI(x) { return x == null ? '' : (typeof x === 'string' ? x : x.is); }
+  function T(x) { if (x == null) return ''; if (typeof x !== 'object') return x; var m = mal(); return x[m] != null ? x[m] : (x.en != null ? x.en : x.is); }
+  function TI(x) { return x == null ? '' : (typeof x === 'object' ? x.is : x); }
 
-  /* ---------- Verkin sem taka kvöldin ---------- */
+  /* ---------- Leiðirnar ---------- */
+  var LEIDIR = {
+    rekstur: { is: 'Er með rekstur', en: 'Runs a business', bs: 'Ima firmu' },
+    fritimi: { is: 'Vill meiri frítíma', en: 'Wants more free time', bs: 'Želi više slobodnog vremena' },
+    stofna: { is: 'Vill stofna fyrirtæki', en: 'Wants to start a business', bs: 'Želi otvoriti firmu' }
+  };
+  function leid(s) { return (s || st.svor).put || 'rekstur'; }
+  function a(listi) { return function (s) { return listi.indexOf(leid(s)) > -1; }; }
+  var R = ['rekstur'], F = ['fritimi'], RF = ['rekstur', 'fritimi'], S = ['stofna'];
+
+  /* ---------- Verkin sem taka kvöldin ----------
+     [id, heiti, undirtexti, leiðir sem sjá valkostinn] */
   var VERK = [
-    ['reikningar', { is: 'Senda reikninga', en: 'Sending invoices' }],
-    ['innheimta', { is: 'Elta greiðslur', en: 'Chasing payments' }],
-    ['tilbod', { is: 'Gera tilboð', en: 'Writing quotes' }],
-    ['bokanir', { is: 'Bókanir og tímar', en: 'Bookings and appointments' }, { is: 'Finna lausa tíma, færa og minna á', en: 'Finding free slots, rescheduling, sending reminders' }],
-    ['spurningar', { is: 'Svara sömu spurningunum', en: 'Answering the same questions' }, { is: 'Verð, opnunartími, lausir tímar', en: 'Prices, opening hours, availability' }],
-    ['postur', { is: 'Tölvupósturinn', en: 'Email' }],
-    ['samfelag', { is: 'Færslur á samfélagsmiðla', en: 'Social media posts' }],
-    ['vaktir', { is: 'Vaktir og skipulag starfsfólks', en: 'Staff schedules and shifts' }],
-    ['bokhald', { is: 'Kvittanir og bókhald', en: 'Receipts and bookkeeping' }],
-    ['yfirlit', { is: 'Tölur og yfirlit', en: 'Numbers and reports' }, { is: 'Hvernig gengur og hvað seldist', en: 'How things are going and what sold' }]
+    ['reikningar', { is: 'Senda reikninga', en: 'Sending invoices', bs: 'Slanje računa' }, null, R],
+    ['innheimta', { is: 'Elta greiðslur', en: 'Chasing payments', bs: 'Naplata neplaćenih računa' }, null, R],
+    ['tilbod', { is: 'Gera tilboð', en: 'Writing quotes', bs: 'Pisanje ponuda' }, null, R],
+    ['bokanir', { is: 'Bókanir og tímar', en: 'Bookings and appointments', bs: 'Rezervacije i termini' }, { is: 'Finna lausa tíma, færa og minna á', en: 'Finding free slots, rescheduling, sending reminders', bs: 'Traženje slobodnih termina, pomjeranje, podsjetnici' }, R],
+    ['spurningar', { is: 'Svara sömu spurningunum', en: 'Answering the same questions', bs: 'Odgovaranje na ista pitanja' }, { is: 'Verð, opnunartími, lausir tímar', en: 'Prices, opening hours, availability', bs: 'Cijene, radno vrijeme, slobodni termini' }, R],
+    ['postur', { is: 'Tölvupósturinn', en: 'Email', bs: 'Mailovi' }, null, RF],
+    ['samfelag', { is: 'Færslur á samfélagsmiðla', en: 'Social media posts', bs: 'Objave na društvenim mrežama' }, null, RF],
+    ['vaktir', { is: 'Vaktir og skipulag starfsfólks', en: 'Staff schedules and shifts', bs: 'Smjene i raspored radnika' }, null, R],
+    ['bokhald', { is: 'Kvittanir og bókhald', en: 'Receipts and bookkeeping', bs: 'Priznanice i knjigovodstvo' }, null, R],
+    ['yfirlit', { is: 'Tölur og yfirlit', en: 'Numbers and reports', bs: 'Brojke i izvještaji' }, { is: 'Hvernig gengur og hvað seldist', en: 'How things are going and what sold', bs: 'Kako ide i šta se prodalo' }, R],
+    ['dagatal', { is: 'Dagatal og skipulag fjölskyldunnar', en: 'Family calendar and planning', bs: 'Porodični kalendar i planiranje' }, null, F],
+    ['heimili', { is: 'Reikningar og pappírsvinna heimilisins', en: 'Household bills and paperwork', bs: 'Kućni računi i papirologija' }, null, F],
+    ['innkaup', { is: 'Matarplan og innkaup', en: 'Meal planning and shopping', bs: 'Plan obroka i kupovina' }, null, F],
+    ['vinna', { is: 'Endurtekin verk í vinnunni', en: 'Repetitive tasks at work', bs: 'Zadaci koji se ponavljaju na poslu' }, null, F]
   ];
   function verkHeiti(id) { var v = VERK.filter(function (x) { return x[0] === id; })[0]; return v ? v[1] : id; }
 
   /* Tímabil á viku, [lægst, hæst] í klukkutímum. null = engin efri mörk */
   var TIMAR = [
-    ['0-1', { is: 'Minna en 1', en: 'Under 1' }, [0, 1]],
-    ['1-2', { is: '1 til 2', en: '1 to 2' }, [1, 2]],
-    ['2-4', { is: '2 til 4', en: '2 to 4' }, [2, 4]],
-    ['4-8', { is: '4 til 8', en: '4 to 8' }, [4, 8]],
-    ['8+', { is: 'Meira en 8', en: 'Over 8' }, [8, null]]
+    ['0-1', { is: 'Minna en 1', en: 'Under 1', bs: 'Manje od 1' }, [0, 1]],
+    ['1-2', { is: '1 til 2', en: '1 to 2', bs: '1 do 2' }, [1, 2]],
+    ['2-4', { is: '2 til 4', en: '2 to 4', bs: '2 do 4' }, [2, 4]],
+    ['4-8', { is: '4 til 8', en: '4 to 8', bs: '4 do 8' }, [4, 8]],
+    ['8+', { is: 'Meira en 8', en: 'Over 8', bs: 'Više od 8' }, [8, null]]
   ];
   function timabil(id) { var t = TIMAR.filter(function (x) { return x[0] === id; })[0]; return t ? t[2] : null; }
 
+  var VELDU_ALLT = { is: 'Veldu allt sem á við.', en: 'Pick all that apply.', bs: 'Izaberi sve što se odnosi na tebe.' };
+
   /* ---------- Spurningarnar ----------
-     gerd: einn (einn valkostur, fer sjálfkrafa áfram), fleiri, timar, texti */
+     gerd: einn (fer sjálfkrafa áfram), fleiri, timar, texti
+     synd: hvenær spurningin á við (eftir leið og svörum) */
   var SPURNINGAR = [
-    { id: 'rekstur', gerd: 'einn',
-      texti: { is: 'Hvernig rekstur ert þú með?', en: 'What kind of business do you run?' },
+    { id: 'put', gerd: 'einn', synd: function (s) { return !s.putFast; },
+      texti: { is: 'Hvað á best við um þig?', en: 'Which fits you best?', bs: 'Šta te najbolje opisuje?' },
       valkostir: [
-        ['thjonusta', { is: 'Þjónusta við fólk', en: 'Personal services' }, { is: 'Hárgreiðsla, snyrting, þjálfun, heilsa', en: 'Hair, beauty, training, health' }],
-        ['idnadur', { is: 'Iðnaður eða verktaka', en: 'Trades or contracting' }, { is: 'Smiðir, píparar, rafvirkjar, þrif', en: 'Carpenters, plumbers, electricians, cleaners' }],
-        ['verslun', { is: 'Verslun eða netverslun', en: 'Shop or online shop' }],
-        ['veitingar', { is: 'Veitingar eða kaffihús', en: 'Restaurant or café' }],
-        ['radgjof', { is: 'Ráðgjöf eða sérfræðiþjónusta', en: 'Consulting or professional services' }, { is: 'Bókhald, lögfræði, hönnun, markaðsmál', en: 'Accounting, law, design, marketing' }],
-        ['annad', { is: 'Eitthvað annað', en: 'Something else' }],
-        ['enginn', { is: 'Ég er ekki með rekstur', en: 'I don’t run a business' }, { is: 'Mig langar bara í meiri frítíma', en: 'I just want more free time' }]
+        ['rekstur', { is: 'Ég er með rekstur', en: 'I run a business', bs: 'Imam svoju firmu' }, { is: 'Og vil fá tímann minn til baka', en: 'And want my time back', bs: 'I želim dobiti nazad svoje vrijeme' }],
+        ['fritimi', { is: 'Mig langar í meiri frítíma', en: 'I want more free time', bs: 'Želim više slobodnog vremena' }, { is: 'Minna stúss heima eða í vinnunni', en: 'Less hassle at home or at work', bs: 'Manje obaveza kod kuće ili na poslu' }],
+        ['stofna', { is: 'Mig langar að stofna fyrirtæki', en: 'I want to start a business', bs: 'Želim otvoriti svoju firmu' }, { is: 'Og ná fyrstu sölunni', en: 'And make my first sale', bs: 'I doći do prve prodaje' }]
       ] },
-    { id: 'folk', gerd: 'einn', synd: function (s) { return s.rekstur !== 'enginn'; },
-      texti: { is: 'Hvað eruð þið mörg í rekstrinum?', en: 'How many people work in the business?' },
+
+    /* --- Rekstur --- */
+    { id: 'rekstur', gerd: 'einn', synd: a(R),
+      texti: { is: 'Hvernig rekstur ert þú með?', en: 'What kind of business do you run?', bs: 'Kakvu firmu imaš?' },
       valkostir: [
-        ['eg', { is: 'Bara ég', en: 'Just me' }],
-        ['2-5', { is: '2 til 5', en: '2 to 5' }],
-        ['6-15', { is: '6 til 15', en: '6 to 15' }],
-        ['16+', { is: 'Fleiri en 15', en: 'More than 15' }]
+        ['thjonusta', { is: 'Þjónusta við fólk', en: 'Personal services', bs: 'Lične usluge' }, { is: 'Hárgreiðsla, snyrting, þjálfun, heilsa', en: 'Hair, beauty, training, health', bs: 'Frizerski salon, kozmetika, treninzi, zdravlje' }],
+        ['idnadur', { is: 'Iðnaður eða verktaka', en: 'Trades or contracting', bs: 'Zanat ili građevina' }, { is: 'Smiðir, píparar, rafvirkjar, þrif', en: 'Carpenters, plumbers, electricians, cleaners', bs: 'Stolari, vodoinstalateri, električari, čišćenje' }],
+        ['verslun', { is: 'Verslun eða netverslun', en: 'Shop or online shop', bs: 'Trgovina ili online shop' }],
+        ['veitingar', { is: 'Veitingar eða kaffihús', en: 'Restaurant or café', bs: 'Restoran ili kafić' }],
+        ['radgjof', { is: 'Ráðgjöf eða sérfræðiþjónusta', en: 'Consulting or professional services', bs: 'Savjetovanje ili stručne usluge' }, { is: 'Bókhald, lögfræði, hönnun, markaðsmál', en: 'Accounting, law, design, marketing', bs: 'Računovodstvo, pravo, dizajn, marketing' }],
+        ['annad', { is: 'Eitthvað annað', en: 'Something else', bs: 'Nešto drugo' }]
       ] },
-    { id: 'verk', gerd: 'fleiri',
-      texti: { is: 'Hvaða verk taka kvöldin frá þér?', en: 'Which tasks take up your evenings?' },
-      hjalp: { is: 'Veldu allt sem á við. Verkin sem bíða þegar vinnudeginum ætti að vera lokið.', en: 'Pick all that apply. The tasks still waiting when the workday should be over.' },
+    { id: 'folk', gerd: 'einn', synd: a(R),
+      texti: { is: 'Hvað eruð þið mörg í rekstrinum?', en: 'How many people work in the business?', bs: 'Koliko vas radi u firmi?' },
+      valkostir: [
+        ['eg', { is: 'Bara ég', en: 'Just me', bs: 'Samo ja' }],
+        ['2-5', { is: '2 til 5', en: '2 to 5', bs: '2 do 5' }],
+        ['6-15', { is: '6 til 15', en: '6 to 15', bs: '6 do 15' }],
+        ['16+', { is: 'Fleiri en 15', en: 'More than 15', bs: 'Više od 15' }]
+      ] },
+
+    /* --- Rekstur og frítími --- */
+    { id: 'verk', gerd: 'fleiri', synd: a(RF),
+      texti: { is: 'Hvaða verk taka kvöldin frá þér?', en: 'Which tasks take up your evenings?', bs: 'Koji poslovi ti uzimaju večeri?' },
+      hjalp: { is: 'Veldu allt sem á við. Verkin sem bíða þegar deginum ætti að vera lokið.', en: 'Pick all that apply. The tasks still waiting when the day should be over.', bs: 'Izaberi sve što se odnosi na tebe. Poslovi koji čekaju kad bi dan već trebao biti gotov.' },
       valkostir: VERK },
-    { id: 'klst', gerd: 'timar',
-      texti: { is: 'Hvað fer langur tími í hvert verk á viku?', en: 'How many hours a week does each task take?' },
-      hjalp: { is: 'Gróft mat dugar. Við notum bara þínar tölur, ekkert annað.', en: 'A rough guess is fine. We only use your numbers, nothing else.' } },
-    { id: 'hvenaer', gerd: 'einn',
-      texti: { is: 'Hvenær vinnur þú þessi verk oftast?', en: 'When do you usually do these tasks?' },
+    { id: 'klst', gerd: 'timar', synd: a(RF),
+      texti: { is: 'Hvað fer langur tími í hvert verk á viku?', en: 'How many hours a week does each task take?', bs: 'Koliko sati sedmično ti uzima svaki posao?' },
+      hjalp: { is: 'Gróft mat dugar. Við notum bara þínar tölur, ekkert annað.', en: 'A rough guess is fine. We only use your numbers, nothing else.', bs: 'Okvirno je dovoljno. Koristimo samo tvoje brojke, ništa drugo.' } },
+    { id: 'hvenaer', gerd: 'einn', synd: a(RF),
+      texti: { is: 'Hvenær vinnur þú þessi verk oftast?', en: 'When do you usually do these tasks?', bs: 'Kada najčešće radiš te poslove?' },
       valkostir: [
-        ['kvold', { is: 'Á kvöldin, eftir að börnin sofna', en: 'In the evening, after the kids are asleep' }],
-        ['helgar', { is: 'Um helgar', en: 'At the weekend' }],
-        ['morgnar', { is: 'Snemma á morgnana', en: 'Early in the morning' }],
-        ['daginn', { is: 'Inn á milli á daginn', en: 'Here and there during the day' }],
-        ['alltaf', { is: 'Smá í einu, alla daga', en: 'A little every day' }]
+        ['kvold', { is: 'Á kvöldin, eftir að börnin sofna', en: 'In the evening, after the kids are asleep', bs: 'Navečer, kad djeca zaspu' }],
+        ['helgar', { is: 'Um helgar', en: 'At the weekend', bs: 'Vikendom' }],
+        ['morgnar', { is: 'Snemma á morgnana', en: 'Early in the morning', bs: 'Rano ujutro' }],
+        ['daginn', { is: 'Inn á milli á daginn', en: 'Here and there during the day', bs: 'Usput, tokom dana' }],
+        ['alltaf', { is: 'Smá í einu, alla daga', en: 'A little every day', bs: 'Pomalo svaki dan' }]
       ] },
-    { id: 'samband', gerd: 'fleiri',
-      texti: { is: 'Hvernig hafa viðskiptavinir samband við þig?', en: 'How do customers get in touch with you?' },
-      hjalp: { is: 'Veldu allt sem á við.', en: 'Pick all that apply.' },
+    { id: 'samband', gerd: 'fleiri', synd: a(R),
+      texti: { is: 'Hvernig hafa viðskiptavinir samband við þig?', en: 'How do customers get in touch with you?', bs: 'Kako te mušterije kontaktiraju?' },
+      hjalp: VELDU_ALLT,
       valkostir: [
-        ['simi', { is: 'Hringja', en: 'Phone calls' }],
-        ['sms', { is: 'SMS', en: 'Text messages' }],
-        ['postur', { is: 'Tölvupóstur', en: 'Email' }],
-        ['meta', { is: 'Messenger eða Instagram', en: 'Messenger or Instagram' }],
-        ['vefur', { is: 'Í gegnum vefsíðuna', en: 'Through the website' }],
-        ['koma', { is: 'Koma við', en: 'In person' }]
+        ['simi', { is: 'Hringja', en: 'Phone calls', bs: 'Telefonom' }],
+        ['sms', { is: 'SMS', en: 'Text messages', bs: 'SMS porukom' }],
+        ['postur', { is: 'Tölvupóstur', en: 'Email', bs: 'Mailom' }],
+        ['meta', { is: 'Messenger eða Instagram', en: 'Messenger or Instagram', bs: 'Preko Messengera ili Instagrama' }],
+        ['vefur', { is: 'Í gegnum vefsíðuna', en: 'Through the website', bs: 'Preko web stranice' }],
+        ['koma', { is: 'Koma við', en: 'In person', bs: 'Lično' }]
       ] },
-    { id: 'tol', gerd: 'fleiri', eitt: 'blad',
-      texti: { is: 'Hvaða forrit notar þú í dag?', en: 'Which tools do you use today?' },
-      hjalp: { is: 'Við byggjum á því sem þú ert nú þegar með. Veldu allt sem á við.', en: 'We build on what you already have. Pick all that apply.' },
+    { id: 'tol', gerd: 'fleiri', eitt: 'blad', synd: a(R),
+      texti: { is: 'Hvaða forrit notar þú í dag?', en: 'Which tools do you use today?', bs: 'Koje programe danas koristiš?' },
+      hjalp: { is: 'Við byggjum á því sem þú ert nú þegar með. Veldu allt sem á við.', en: 'We build on what you already have. Pick all that apply.', bs: 'Gradimo na onome što već imaš. Izaberi sve što se odnosi na tebe.' },
       valkostir: [
-        ['google', { is: 'Gmail eða Google dagatal', en: 'Gmail or Google Calendar' }],
-        ['microsoft', { is: 'Outlook, Excel eða Teams', en: 'Outlook, Excel or Teams' }],
-        ['bokunarkerfi', { is: 'Bókunarkerfi', en: 'A booking system' }, { is: 'Til dæmis Noona', en: 'For example, Noona' }],
-        ['bokhaldskerfi', { is: 'Bókhaldskerfi', en: 'Accounting software' }],
-        ['vefverslun', { is: 'Vefverslun', en: 'An online shop' }, { is: 'Shopify eða annað', en: 'Shopify or similar' }],
-        ['meta', { is: 'Facebook eða Instagram', en: 'Facebook or Instagram' }],
-        ['ai', { is: 'ChatGPT eða Claude', en: 'ChatGPT or Claude' }],
-        ['blad', { is: 'Mest í höndunum', en: 'Mostly by hand' }, { is: 'Blað, penni og minnið', en: 'Pen, paper and memory' }]
+        ['google', { is: 'Gmail eða Google dagatal', en: 'Gmail or Google Calendar', bs: 'Gmail ili Google kalendar' }],
+        ['microsoft', { is: 'Outlook, Excel eða Teams', en: 'Outlook, Excel or Teams', bs: 'Outlook, Excel ili Teams' }],
+        ['bokunarkerfi', { is: 'Bókunarkerfi', en: 'A booking system', bs: 'Sistem za rezervacije' }, { is: 'Til dæmis Noona', en: 'For example, Noona', bs: 'Za termine i rezervacije' }],
+        ['bokhaldskerfi', { is: 'Bókhaldskerfi', en: 'Accounting software', bs: 'Knjigovodstveni program' }],
+        ['vefverslun', { is: 'Vefverslun', en: 'An online shop', bs: 'Online shop' }, { is: 'Shopify eða annað', en: 'Shopify or similar', bs: 'Shopify ili slično' }],
+        ['meta', { is: 'Facebook eða Instagram', en: 'Facebook or Instagram', bs: 'Facebook ili Instagram' }],
+        ['ai', { is: 'ChatGPT eða Claude', en: 'ChatGPT or Claude', bs: 'ChatGPT ili Claude' }],
+        ['blad', { is: 'Mest í höndunum', en: 'Mostly by hand', bs: 'Uglavnom ručno' }, { is: 'Blað, penni og minnið', en: 'Pen, paper and memory', bs: 'Papir, olovka i pamćenje' }]
       ] },
-    { id: 'gervi', gerd: 'einn',
-      texti: { is: 'Hefur þú prófað gervigreind, eins og ChatGPT eða Claude?', en: 'Have you tried AI, like ChatGPT or Claude?' },
+    { id: 'gervi', gerd: 'einn', synd: a(RF),
+      texti: { is: 'Hefur þú prófað gervigreind, eins og ChatGPT eða Claude?', en: 'Have you tried AI, like ChatGPT or Claude?', bs: 'Koristiš li vještačku inteligenciju, kao ChatGPT ili Claude?' },
       valkostir: [
-        ['aldrei', { is: 'Aldrei', en: 'Never' }],
-        ['sma', { is: 'Prófað smá', en: 'Tried it a little' }],
-        ['oft', { is: 'Nota hana reglulega', en: 'I use it regularly' }]
+        ['aldrei', { is: 'Aldrei', en: 'Never', bs: 'Nikad' }],
+        ['sma', { is: 'Prófað smá', en: 'Tried it a little', bs: 'Malo, tu i tamo' }],
+        ['oft', { is: 'Nota hana reglulega', en: 'I use it regularly', bs: 'Redovno' }]
       ] },
-    { id: 'markmid', gerd: 'fleiri',
-      texti: { is: 'Hvað myndir þú gera við tímann sem losnar?', en: 'What would you do with the time you get back?' },
-      hjalp: { is: 'Veldu allt sem á við. Þetta er það sem skiptir máli.', en: 'Pick all that apply. This is what matters.' },
+    { id: 'markmid', gerd: 'fleiri', synd: a(RF),
+      texti: { is: 'Hvað myndir þú gera við tímann sem losnar?', en: 'What would you do with the time you get back?', bs: 'Šta želiš raditi s vremenom koje se oslobodi?' },
+      hjalp: { is: 'Veldu allt sem á við. Þetta er það sem skiptir máli.', en: 'Pick all that apply. This is what matters.', bs: 'Izaberi sve što se odnosi na tebe. To je ono što je važno.' },
       valkostir: [
-        ['fjolskylda', { is: 'Vera meira með fjölskyldunni', en: 'Spend more time with my family' }],
-        ['aefingar', { is: 'Mæta á æfingar og leiki barnanna', en: 'Be at my kids’ practices and games' }],
-        ['heima', { is: 'Vinna meira heima', en: 'Work from home more' }],
-        ['hvild', { is: 'Hvílast og hreyfa mig', en: 'Rest and exercise' }],
-        ['vaxa', { is: 'Byggja reksturinn upp', en: 'Grow the business' }, { is: 'Í stað þess að sitja yfir pappírsvinnu', en: 'Instead of being buried in paperwork' }],
-        ['annad', { is: 'Sinna öðru sem skiptir mig máli', en: 'Do other things that matter to me' }]
+        ['fjolskylda', { is: 'Vera meira með fjölskyldunni', en: 'Spend more time with my family', bs: 'Biti više s porodicom' }],
+        ['aefingar', { is: 'Mæta á æfingar og leiki barnanna', en: 'Be at my kids’ practices and games', bs: 'Ići djeci na treninge i utakmice' }],
+        ['heima', { is: 'Vinna meira heima', en: 'Work from home more', bs: 'Više raditi od kuće' }],
+        ['hvild', { is: 'Hvílast og hreyfa mig', en: 'Rest and exercise', bs: 'Odmarati se i vježbati' }],
+        ['vaxa', { is: 'Byggja reksturinn upp', en: 'Grow the business', bs: 'Razvijati firmu' }, { is: 'Í stað þess að sitja yfir pappírsvinnu', en: 'Instead of being buried in paperwork', bs: 'Umjesto sjedenja nad papirima' }, R],
+        ['annad', { is: 'Sinna öðru sem skiptir mig máli', en: 'Do other things that matter to me', bs: 'Baviti se drugim stvarima koje su mi važne' }]
       ] },
-    { id: 'ord', gerd: 'texti',
-      texti: { is: 'Ef þú gætir losnað við eitt verk strax á morgun, hvað væri það?', en: 'If you could get rid of one task tomorrow, what would it be?' },
-      hjalp: { is: 'Valfrjálst. Skrifaðu það eins og þú myndir segja það.', en: 'Optional. Write it the way you would say it.' },
-      ph: { is: 'Til dæmis: að elta greiðslur um mánaðamót', en: 'For example: chasing payments at the end of the month' } }
+    { id: 'ord', gerd: 'texti', synd: a(RF),
+      texti: { is: 'Ef þú gætir losnað við eitt verk strax á morgun, hvað væri það?', en: 'If you could get rid of one task tomorrow, what would it be?', bs: 'Da se već sutra možeš riješiti jednog posla, koji bi to bio?' },
+      hjalp: { is: 'Valfrjálst. Skrifaðu það eins og þú myndir segja það.', en: 'Optional. Write it the way you would say it.', bs: 'Nije obavezno. Napiši to svojim riječima.' },
+      ph: { is: 'Til dæmis: að elta greiðslur um mánaðamót', en: 'For example: chasing payments at the end of the month', bs: 'Na primjer: naplata računa krajem mjeseca' } },
+
+    /* --- Stofna fyrirtæki: Leiðin að fyrstu sölunni --- */
+    { id: 'hugmynd', gerd: 'einn', synd: a(S),
+      texti: { is: 'Ertu með hugmynd?', en: 'Do you have an idea?', bs: 'Imaš li ideju?' },
+      valkostir: [
+        ['ja', { is: 'Já, eina skýra', en: 'Yes, a clear one', bs: 'Da, jednu jasnu' }],
+        ['nokkrar', { is: 'Nokkrar', en: 'A few', bs: 'Nekoliko njih' }],
+        ['ekki', { is: 'Ekki enn', en: 'Not yet', bs: 'Još ne' }]
+      ] },
+    { id: 'styrkur', gerd: 'fleiri', synd: a(S),
+      texti: { is: 'Hvað kanntu vel og hvað finnst þér gaman að gera?', en: 'What are you good at and enjoy doing?', bs: 'Šta dobro znaš i voliš raditi?' },
+      hjalp: VELDU_ALLT,
+      valkostir: [
+        ['handverk', { is: 'Handverk og smíði', en: 'Crafts and building', bs: 'Zanat i ručni rad' }],
+        ['matur', { is: 'Matur og bakstur', en: 'Food and baking', bs: 'Kuhanje i pečenje' }],
+        ['ithrottir', { is: 'Íþróttir og þjálfun', en: 'Sports and coaching', bs: 'Sport i treniranje' }],
+        ['honnun', { is: 'Hönnun, list og ljósmyndun', en: 'Design, art and photography', bs: 'Dizajn, umjetnost i fotografija' }],
+        ['taekni', { is: 'Tækni og tölvur', en: 'Tech and computers', bs: 'Tehnologija i računari' }],
+        ['sala', { is: 'Sala og samskipti', en: 'Sales and working with people', bs: 'Prodaja i rad s ljudima' }],
+        ['kennsla', { is: 'Kennsla og ráðgjöf', en: 'Teaching and advice', bs: 'Podučavanje i savjetovanje' }],
+        ['fegurd', { is: 'Snyrting og heilsa', en: 'Beauty and health', bs: 'Ljepota i zdravlje' }],
+        ['annad', { is: 'Eitthvað annað', en: 'Something else', bs: 'Nešto drugo' }]
+      ] },
+    { id: 'timarStofna', gerd: 'einn', synd: a(S),
+      texti: { is: 'Hversu marga tíma á viku getur þú sett í þetta?', en: 'How many hours a week can you put into this?', bs: 'Koliko sati sedmično možeš uložiti u ovo?' },
+      valkostir: [
+        ['u5', { is: 'Minna en 5', en: 'Under 5', bs: 'Manje od 5' }],
+        ['5-10', { is: '5 til 10', en: '5 to 10', bs: '5 do 10' }],
+        ['10-20', { is: '10 til 20', en: '10 to 20', bs: '10 do 20' }],
+        ['20+', { is: 'Meira en 20', en: 'Over 20', bs: 'Više od 20' }]
+      ] },
+    { id: 'selt', gerd: 'einn', synd: a(S),
+      texti: { is: 'Hefur þú selt eitthvað áður?', en: 'Have you sold anything before?', bs: 'Imaš li iskustva s prodajom?' },
+      valkostir: [
+        ['oft', { is: 'Já, oft', en: 'Yes, often', bs: 'Da, dosta' }],
+        ['stundum', { is: 'Já, einu sinni eða tvisvar', en: 'Yes, once or twice', bs: 'Malo, jednom ili dvaput' }],
+        ['aldrei', { is: 'Nei, aldrei', en: 'No, never', bs: 'Ne, nimalo' }]
+      ] },
+    { id: 'kaupandi', gerd: 'einn', synd: a(S),
+      texti: { is: 'Hverjir yrðu viðskiptavinirnir?', en: 'Who would your customers be?', bs: 'Ko bi bili tvoji kupci?' },
+      valkostir: [
+        ['einstak', { is: 'Einstaklingar', en: 'Individuals', bs: 'Pojedinci' }],
+        ['fyrirtaeki', { is: 'Fyrirtæki', en: 'Businesses', bs: 'Firme' }],
+        ['baedi', { is: 'Bæði', en: 'Both', bs: 'I jedni i drugi' }],
+        ['veitekki', { is: 'Veit ekki enn', en: 'Not sure yet', bs: 'Još ne znam' }]
+      ] },
+    { id: 'hindrun', gerd: 'fleiri', synd: a(S),
+      texti: { is: 'Hvað heldur aftur af þér?', en: 'What’s holding you back?', bs: 'Šta te koči?' },
+      hjalp: VELDU_ALLT,
+      valkostir: [
+        ['timi', { is: 'Tímaleysi', en: 'Not enough time', bs: 'Nedostatak vremena' }],
+        ['peningar', { is: 'Peningaleysi', en: 'Not enough money', bs: 'Nedostatak novca' }],
+        ['sjalfstraust', { is: 'Lítið sjálfstraust', en: 'Low confidence', bs: 'Manjak samopouzdanja' }],
+        ['byrja', { is: 'Veit ekki hvar ég á að byrja', en: 'I don’t know where to start', bs: 'Ne znam odakle početi' }]
+      ] },
+    { id: 'lysing', gerd: 'texti', synd: function (s) { return leid(s) === 'stofna' && s.hugmynd !== 'ekki'; },
+      aframTexti: { is: 'Sjá leiðina', en: 'See your path', bs: 'Pogledaj svoj put' },
+      texti: { is: 'Lýstu hugmyndinni í einni setningu', en: 'Describe your idea in one sentence', bs: 'Opiši svoju ideju u jednoj rečenici' },
+      hjalp: { is: 'Valfrjálst.', en: 'Optional.', bs: 'Nije obavezno.' },
+      ph: { is: 'Til dæmis: heimabakað brauð fyrir vinnustaði', en: 'For example: homemade bread for workplaces', bs: 'Na primjer: domaći hljeb za firme' } }
   ];
+  function synilegS(s, svor) { return !s.synd || s.synd(svor); }
+  function synileg(i) { return synilegS(SPURNINGAR[i], st.svor); }
+  function valkostirFyrir(s) { var l = leid(); return s.valkostir.filter(function (v) { return !v[3] || v[3].indexOf(l) > -1; }); }
 
-  /* Markmiðin sem listi á niðurstöðunni, í annarri persónu */
-  var MARKMID_SETNING = {
-    fjolskylda: { is: 'Vera meira með fjölskyldunni', en: 'Spend more time with your family' },
-    aefingar: { is: 'Mæta á æfingar og leiki barnanna', en: 'Be at your kids’ practices and games' },
-    heima: { is: 'Vinna meira heima', en: 'Work from home more' },
-    hvild: { is: 'Hvílast og hreyfa þig', en: 'Rest and exercise' },
-    vaxa: { is: 'Byggja reksturinn upp', en: 'Grow the business' },
-    annad: { is: 'Sinna öðru sem skiptir þig máli', en: 'Do other things that matter to you' }
-  };
-  var HVENAER_SETNING = {
-    kvold: { is: 'Á kvöldin, eftir að börnin sofna', en: 'In the evening, after the kids are asleep' },
-    helgar: { is: 'Um helgar', en: 'At the weekend' },
-    morgnar: { is: 'Snemma á morgnana', en: 'Early in the morning' },
-    daginn: { is: 'Inn á milli á daginn', en: 'Here and there during the day' },
-    alltaf: { is: 'Smá í einu, alla daga', en: 'A little every day' }
-  };
-
-  /* ---------- Það sem við myndum gera ----------
-     Hvert verk: flokkur, titill, hvað það þýðir og (valfrjálst) setning sem
-     tengist forritunum eða svörunum. Engar tölur eru fundnar upp hér. */
-  function hefur(listi, id) { return (listi || []).indexOf(id) > -1; }
+  /* ---------- Það sem við myndum taka af þér ---------- */
   var RAD = {
-    reikningar: { flokkur: { is: 'Reikningar', en: 'Invoices' },
-      titill: { is: 'Reikningar sem fara sjálfir út', en: 'Invoices that send themselves' },
-      hvad: { is: 'Reikningurinn verður til þegar verki lýkur eða í byrjun mánaðar og fer sjálfur til viðskiptavinarins. Þú þarft ekki að setjast niður á kvöldin til að búa hann til.', en: 'The invoice is created when a job is done, or at the start of the month, and goes to the customer on its own. You don’t have to sit down in the evening to put it together.' },
-      med: function (s) { return hefur(s.tol, 'bokhaldskerfi') ? { is: 'Mörg bókhaldskerfi geta þetta nú þegar. Við skoðum hvað þitt kerfi býður upp á.', en: 'Many accounting systems can already do this. We’ll look at what yours offers.' } : null; } },
-    innheimta: { flokkur: { is: 'Innheimta', en: 'Payments' },
-      titill: { is: 'Áminningar sem fara sjálfar', en: 'Reminders that go out by themselves' },
-      hvad: { is: 'Ef reikningur er ógreiddur fer kurteis áminning út á réttum tíma. Þú hættir að halda utan um hver skuldar hvað.', en: 'If an invoice is unpaid, a polite reminder goes out at the right time. You no longer have to keep track of who owes what.' },
-      med: function (s) { return hefur(s.tol, 'bokhaldskerfi') ? { is: 'Þetta má oft stilla beint í bókhaldskerfinu þínu.', en: 'This can often be set up right in your accounting system.' } : null; } },
-    tilbod: { flokkur: { is: 'Tilboð', en: 'Quotes' },
-      titill: { is: 'Tilboð á nokkrum mínútum, ekki heilu kvöldi', en: 'Quotes in minutes, not a whole evening' },
-      hvad: { is: 'Þú skrifar nokkra punkta eftir símtalið eða heimsóknina. Gervigreindin gerir úr þeim snyrtilegt tilboð eftir þínu sniði og þú ferð yfir verðin áður en það fer út.', en: 'You jot down a few notes after the call or visit. AI turns them into a tidy quote in your own format, and you check the prices before it goes out.' },
-      med: function (s) { return hefur(s.tol, 'ai') ? { is: 'Þú notar nú þegar gervigreind, svo þetta er stutt skref.', en: 'You already use AI, so this is a small step.' } : null; } },
-    bokanir: { flokkur: { is: 'Bókanir', en: 'Bookings' },
-      titill: { is: 'Fólk bókar sjálft, án símtals', en: 'Customers book on their own, no phone call needed' },
-      hvad: { is: 'Viðskiptavinir sjá lausa tíma og bóka sjálfir, líka á kvöldin. Staðfesting fer sjálfkrafa og tíminn lendir beint í dagatalinu þínu.', en: 'Customers see the free slots and book on their own, evenings too. The confirmation goes out automatically and the appointment lands straight in your calendar.' },
-      med: function (s) {
-        if (hefur(s.tol, 'bokunarkerfi')) return { is: 'Þú ert nú þegar með bókunarkerfi. Við hjálpum þér að nýta það til fulls.', en: 'You already have a booking system. We’ll help you get the most out of it.' };
-        if (hefur(s.tol, 'google')) return { is: 'Þetta má gera með Google dagatalinu sem þú notar nú þegar.', en: 'This can be done with the Google Calendar you already use.' };
-        return null;
-      } },
-    spurningar: { flokkur: { is: 'Skilaboð', en: 'Messages' },
-      titill: { is: 'Sömu spurningunum svarað sjálfkrafa', en: 'The same questions answered automatically' },
-      hvad: { is: 'Verð, opnunartími og algengustu spurningarnar: svörin eru skrifuð einu sinni og fara sjálf út í skilaboðum og tölvupósti. Ef spurt er um lausa tíma fylgir hlekkur á bókun. Þú svarar bara því sem þarf virkilega á þér að halda.', en: 'Prices, opening hours and the most common questions: the answers are written once and go out on their own in messages and email. If someone asks about free slots, the reply includes a booking link. You only answer what really needs you.' },
-      med: function (s) { return (hefur(s.samband, 'meta') || hefur(s.tol, 'meta')) ? { is: 'Á Messenger og Instagram er hægt að setja upp sjálfvirk svör án aukakostnaðar.', en: 'Messenger and Instagram let you set up automatic replies at no extra cost.' } : null; } },
-    postur: { flokkur: { is: 'Tölvupóstur', en: 'Email' },
-      titill: { is: 'Innhólf sem flokkar sig sjálft', en: 'An inbox that sorts itself' },
-      hvad: { is: 'Reikningar, tilkynningar og fréttabréf fara sjálf í sínar möppur, vistuð svör eru tilbúin og gervigreindin skrifar fyrsta uppkastið. Þú lest yfir og sendir.', en: 'Invoices, notifications and newsletters go into their own folders, saved replies are ready to use, and AI writes a first draft of each reply. You read it over and send it.' },
-      med: function (s) {
-        if (hefur(s.tol, 'google')) return { is: 'Þetta virkar í Gmail sem þú notar nú þegar.', en: 'This works in the Gmail you already use.' };
-        if (hefur(s.tol, 'microsoft')) return { is: 'Þetta virkar í Outlook sem þú notar nú þegar.', en: 'This works in the Outlook you already use.' };
-        return null;
-      } },
-    samfelag: { flokkur: { is: 'Samfélagsmiðlar', en: 'Social media' },
-      titill: { is: 'Færslur vikunnar í einni lotu', en: 'The week’s posts in one sitting' },
-      hvad: { is: 'Hugmyndir, textar og tímasetningar fyrir alla vikuna, allt í einu. Færslurnar birtast sjálfar á réttum tíma, svo þú þarft ekki að hugsa um samfélagsmiðla á hverjum degi.', en: 'Ideas, captions and scheduling, all done in one go. The posts go out by themselves at the right time, so you don’t have to think about social media every day.' },
-      med: function (s) { return hefur(s.tol, 'meta') ? { is: 'Meta Business Suite er ókeypis og getur tímasett færslur á Facebook og Instagram.', en: 'Meta Business Suite is free and can schedule your Facebook and Instagram posts.' } : null; } },
-    vaktir: { flokkur: { is: 'Starfsfólk', en: 'Staff' },
-      titill: { is: 'Vaktaplan sem allir sjá', en: 'A shift schedule everyone can see' },
-      hvad: { is: 'Vaktir á einum sameiginlegum stað. Starfsfólk sér sínar vaktir og getur óskað eftir skiptum án þess að hringja í þig á kvöldin.', en: 'Shifts in one shared place. Your staff see their own shifts and can ask to swap without calling you in the evening.' },
-      med: function (s) {
-        if (hefur(s.tol, 'google')) return { is: 'Sameiginlegt Google dagatal dugar oft vel.', en: 'A shared Google Calendar is often enough.' };
-        if (hefur(s.tol, 'microsoft')) return { is: 'Teams eða sameiginlegt Outlook dagatal dugar oft vel.', en: 'Teams or a shared Outlook calendar is often enough.' };
-        return null;
-      } },
-    bokhald: { flokkur: { is: 'Bókhald', en: 'Bookkeeping' },
-      titill: { is: 'Kvittanir beint úr símanum', en: 'Receipts straight from your phone' },
-      hvad: { is: 'Þú tekur mynd af kvittuninni um leið og þú færð hana. Hún fer sjálf á réttan stað. Enginn skókassi fullur af kvittunum um mánaðamót.', en: 'You take a photo of the receipt as soon as you get it, and it goes to the right place on its own. No shoebox full of receipts at the end of the month.' },
-      med: function (s) { return hefur(s.tol, 'bokhaldskerfi') ? { is: 'Mörg bókhaldskerfi taka við mynd beint úr símanum.', en: 'Many accounting systems accept photos straight from your phone.' } : null; } },
-    yfirlit: { flokkur: { is: 'Tölur', en: 'Numbers' },
-      titill: { is: 'Tölurnar uppfærast sjálfar', en: 'Your numbers update themselves' },
-      hvad: { is: 'Sala, bókanir og fyrirspurnir safnast sjálfkrafa í eitt yfirlit. Þú sérð hvernig gengur á einum stað, án þess að taka saman tölur.', en: 'Sales, bookings and enquiries are pulled together automatically into one overview. You see how things are going at a glance, without adding up numbers.' },
-      med: function (s) {
-        if (hefur(s.tol, 'google')) return { is: 'Google Sheets dugar oft vel í þetta.', en: 'Google Sheets is often enough for this.' };
-        if (hefur(s.tol, 'microsoft')) return { is: 'Excel dugar oft vel í þetta.', en: 'Excel is often enough for this.' };
-        return null;
-      } }
+    reikningar: { t: { is: 'Reikningar sem fara sjálfir út', en: 'Invoices that send themselves', bs: 'Računi koji se šalju sami' },
+      f: { is: 'Þú þarft ekki lengur að setjast niður á kvöldin til að búa til reikninga.', en: 'You no longer sit down in the evening to make invoices.', bs: 'Više ne sjediš navečer da praviš račune.' } },
+    innheimta: { t: { is: 'Áminningar sem fara sjálfar', en: 'Reminders that go out by themselves', bs: 'Podsjetnici koji se šalju sami' },
+      f: { is: 'Þú þarft ekki lengur að muna hver skuldar hvað eða elta greiðslur.', en: 'You no longer have to remember who owes what or chase payments.', bs: 'Ne moraš više pamtiti ko ti šta duguje niti juriti uplate.' } },
+    tilbod: { t: { is: 'Tilboð á nokkrum mínútum, ekki heilu kvöldi', en: 'Quotes in minutes, not a whole evening', bs: 'Ponuda za par minuta, a ne cijelo veče' },
+      f: { is: 'Þú skrifar nokkra punkta og tilboðið er tilbúið til að senda.', en: 'You jot down a few notes and the quote is ready to send.', bs: 'Napišeš par natuknica i ponuda je spremna za slanje.' } },
+    bokanir: { t: { is: 'Fólk bókar sjálft, án símtals', en: 'Customers book on their own, no phone call needed', bs: 'Mušterije same rezervišu, bez poziva' },
+      f: { is: 'Þú hættir að svara í síma til að finna lausan tíma.', en: 'You stop answering the phone to find a free slot.', bs: 'Više ne moraš preko telefona dogovarati termine.' } },
+    spurningar: { t: { is: 'Sömu spurningunum svarað sjálfkrafa', en: 'The same questions answered automatically', bs: 'Ista pitanja dobijaju odgovor automatski' },
+      f: { is: 'Þú svarar bara því sem þarf virkilega á þér að halda.', en: 'You only answer what really needs you.', bs: 'Odgovaraš samo tamo gdje je zaista potreban tvoj odgovor.' } },
+    postur: { t: { is: 'Innhólf sem flokkar sig sjálft', en: 'An inbox that sorts itself', bs: 'Inbox koji se sam sređuje' },
+      f: { is: 'Í innhólfinu er bara það sem þú þarft að svara og svörin eru tilbúin.', en: 'Your inbox only holds what you need to answer, with replies ready to go.', bs: 'U inboxu ostaje samo ono na šta trebaš odgovoriti, a odgovori su spremni.' } },
+    samfelag: { t: { is: 'Færslur vikunnar í einni lotu', en: 'The week’s posts in one sitting', bs: 'Objave za cijelu sedmicu odjednom' },
+      f: { is: 'Þú þarft ekki að hugsa um samfélagsmiðla á hverjum degi.', en: 'You don’t have to think about social media every day.', bs: 'Ne moraš svaki dan misliti na društvene mreže.' } },
+    vaktir: { t: { is: 'Vaktaplan sem allir sjá', en: 'A shift schedule everyone can see', bs: 'Raspored smjena koji svi vide' },
+      f: { is: 'Starfsfólkið sér vaktirnar sínar án þess að hringja í þig.', en: 'Your staff see their shifts without calling you.', bs: 'Radnici vide svoje smjene, a da te ne moraju zvati.' } },
+    bokhald: { t: { is: 'Kvittanir beint úr símanum', en: 'Receipts straight from your phone', bs: 'Priznanice direktno s telefona' },
+      f: { is: 'Enginn bunki af kvittunum um mánaðamót.', en: 'No pile of receipts at the end of the month.', bs: 'Nema više gomile priznanica na kraju mjeseca.' } },
+    yfirlit: { t: { is: 'Tölurnar uppfærast sjálfar', en: 'Your numbers update themselves', bs: 'Brojke se same ažuriraju' },
+      f: { is: 'Þú sérð hvernig gengur á einum stað, án þess að taka saman tölur.', en: 'You see how things are going in one place, without adding up numbers.', bs: 'Na jednom mjestu vidiš kako ide, bez sabiranja brojki.' } },
+    dagatal: { t: { is: 'Eitt dagatal fyrir alla fjölskylduna', en: 'One calendar for the whole family', bs: 'Jedan kalendar za cijelu porodicu' },
+      f: { is: 'Allir sjá æfingar, tíma og viðburði á einum stað og fá áminningar sjálfkrafa.', en: 'Everyone sees practices, appointments and events in one place and gets reminders automatically.', bs: 'Svi vide treninge, termine i događaje na jednom mjestu i automatski dobijaju podsjetnike.' } },
+    heimili: { t: { is: 'Reikningar heimilisins á sjálfstýringu', en: 'Household bills on autopilot', bs: 'Kućni računi na autopilotu' },
+      f: { is: 'Greiðslur og skjöl fara á réttan stað án þess að þú þurfir að muna eftir þeim.', en: 'Payments and paperwork go to the right place without you having to remember them.', bs: 'Plaćanja i papiri idu na pravo mjesto, a ti ne moraš misliti na njih.' } },
+    innkaup: { t: { is: 'Matarplan og innkaupalisti á nokkrum mínútum', en: 'A meal plan and shopping list in minutes', bs: 'Plan obroka i spisak za kupovinu za par minuta' },
+      f: { is: 'Gervigreindin setur saman vikuplan og innkaupalista. Þú þarft bara að versla.', en: 'AI makes the weekly meal plan and the shopping list. You just do the shopping.', bs: 'Vještačka inteligencija napravi sedmični plan i spisak, a ti samo odeš u nabavku.' } },
+    vinna: { t: { is: 'Endurteknu verkin í vinnunni sjá um sig sjálf', en: 'Repetitive work tasks made simple', bs: 'Poslovi koji se ponavljaju, pojednostavljeni' },
+      f: { is: 'Við finnum verkin sem endurtaka sig og látum tölvuna sjá um þau.', en: 'We find the tasks that repeat and let the computer handle them.', bs: 'Pronađemo poslove koji se ponavljaju i prepustimo ih računaru.' } }
   };
-  var GERVI_KORT = { flokkur: { is: 'Fyrstu skrefin', en: 'First steps' },
-    titill: { is: 'Gervigreind sem aðstoðarmaður', en: 'AI as your assistant' },
-    hvad: { is: 'Gervigreind er eins og aðstoðarmaður sem skrifar, flokkar og útskýrir. Þú þarft ekkert að kunna fyrir fram. Við sýnum þér hvernig þú talar við hana um þinn rekstur.', en: 'AI is like an assistant that writes, sorts and explains. You don’t need to know anything about it first. We’ll show you how to talk to it about your business.' } };
+  var GERVI_RAD = { t: { is: 'Gervigreind sem aðstoðarmaður', en: 'AI as your assistant', bs: 'Vještačka inteligencija kao asistent' },
+    f: { is: 'Við kennum þér að nota hana í daglegu lífi, skref fyrir skref.', en: 'We teach you to use it day to day, step by step.', bs: 'Naučimo te da je koristiš svaki dan, korak po korak.' } };
 
   /* ---------- Orð á síðunni ---------- */
   var ORD = {
-    afram: { is: 'Áfram', en: 'Next' },
-    sjaNidurstodu: { is: 'Sjá hvað við getum gert', en: 'See what we can do' },
-    sleppa: { is: 'Sleppa', en: 'Skip' },
-    tilBaka: { is: '← Til baka', en: '← Back' },
-    af: { is: ' af ', en: ' of ' },
-    framvinda: { is: 'Framvinda', en: 'Progress' },
-    klstViku: { is: 'klst. á viku', en: 'hours a week' },
-    badge: { is: 'Þitt yfirlit', en: 'Your overview' },
-    h1: { is: 'Þetta getum við <em>tekið af þér.</em>', en: 'This is what we can <em>take off your hands.</em>' },
-    samtalsMerki: { is: 'Í þessi verk fara í dag', en: 'Right now, these tasks take you' },
-    samtalsSkyring: { is: 'Samkvæmt þínu eigin mati. Þetta er tíminn sem við viljum gefa þér til baka.', en: 'By your own estimate. This is the time we want to give back to you.' },
-    verkFjoldi: { is: 'verk sem tölvan getur tekið við', en: 'tasks the computer can take over' },
-    verkEitt: { is: 'verk sem tölvan getur tekið við', en: 'task the computer can take over' },
-    oftast: { is: 'Oftast', en: 'Usually' },
-    markmidInn: { is: 'Þetta er það sem þú vilt gera við tímann sem losnar. Það er markmiðið okkar líka.', en: 'This is what you want to do with the time you get back. That is our goal too.' },
-    thuSkrifadir: { is: 'Þú skrifaðir', en: 'You wrote' },
-    tokumMed: { is: 'Við tökum það sérstaklega með í tilboðið.', en: 'We’ll make sure the quote covers it.' },
-    listiH: { is: 'Þetta myndum við taka af þér', en: 'This is what we would take off your hands' },
-    fyrirsognSkyring: { is: 'Þetta er tíminn sem verkin taka þig í dag, samkvæmt þínum svörum.', en: 'That is the time these tasks take you today, by your own answers.' },
-    adstodStutt: { is: 'Þú nærð í okkur allan sólarhringinn ef eitthvað kemur upp.', en: 'You can reach us 24/7 if anything comes up.' },
-    takkTilbod: { is: function (n, s) { return 'Takk! Við förum yfir þetta og höfum samband' + (n ? ' á ' + n : '') + (n && s ? ' eða' : '') + (s ? ' í síma ' + s : '') + ' fljótlega.'; }, en: function (n, s) { return 'Thank you! We\u2019ll go through this and get in touch' + (n ? ' at ' + n : '') + (n && s ? ' or' : '') + (s ? ' on ' + s : '') + ' soon.'; } },
-    thuSagdir: { is: 'Tekur þig í dag: ', en: 'Takes you today: ' },
-    mest: { is: 'Tekur mestan tíma hjá þér', en: 'Takes you the most time' },
-    pepH: { is: 'Við erum hér til að létta þér lífið', en: 'We are here to make your life better' },
-    pepP: { is: 'Tæknin er til staðar svo þú hafir tíma fyrir það sem skiptir máli. Þú þarft ekki að kunna neitt fyrir fram og þú þarft ekki að finna út úr þessu á eigin spýtur. Við tökum eitt skref í einu, með þér.', en: 'Technology is there to give you time for what matters. You don’t need to know anything about it first, and you don’t have to figure it out on your own. We take it one step at a time, with you.' },
-    adstod: { is: 'Þú nærð í okkur allan sólarhringinn ef eitthvað fer úrskeiðis, þarf að laga eða þig vantar bara hjálp með hvað sem er.', en: 'You can reach us 24/7 if something goes wrong, needs fixing, or you just want help with anything.' },
-    loford: { is: 'Við setjum allt upp fyrir þig og kennum þér að nota gervigreind til að viðhalda og framkvæma hlutina.', en: 'We set everything up for you and teach you to use AI to keep things running and get things done.' },
-    skrefH: { is: 'Svona gengur þetta fyrir sig', en: 'How it works' },
-    skref: [
-      [{ is: 'Þú færð tilboð', en: 'You get a quote' }, { is: 'Við förum yfir svörin þín og sendum þér tilboð í það sem skiptir þig mestu.', en: 'We go through your answers and send you a quote for what matters most to you.' }],
-      [{ is: 'Við setjum þetta upp með þér', en: 'We set it up with you' }, { is: 'Í forritunum sem þú notar nú þegar, eftir því sem hægt er.', en: 'In the tools you already use, wherever possible.' }],
-      [{ is: 'Þú lærir á það í leiðinni', en: 'You learn as we go' }, { is: 'Við kennum þér á allt, á þínum hraða, svo þú skiljir hvað gerist og getir breytt því seinna.', en: 'We teach you everything at your own pace, so you understand how it works and can change it yourself later.' }]
-    ],
-    ctaH: { is: 'Viltu fá tilboð í þetta?', en: 'Would you like a quote for this?' },
-    ctaP: { is: 'Tilboðið nær yfir uppsetningu og kennslu. Það kostar ekkert að spyrja og þú skuldbindur þig ekki til neins.', en: 'The quote covers setup and training. It costs nothing to ask, and you’re not committing to anything.' },
-    ctaHn: { is: 'Fá tilboð í þetta', en: 'Get a quote for this' },
-    nafn: { is: 'Nafn', en: 'Name' },
-    netfang: { is: 'Netfang', en: 'Email' },
-    simi: { is: 'Sími (valfrjálst)', en: 'Phone (optional)' },
-    annad: { is: 'Eitthvað sem við ættum að vita? (valfrjálst)', en: 'Anything we should know? (optional)' },
-    nafnPh: { is: 'Nafnið þitt', en: 'Your name' },
-    netfangPh: { is: 'netfang@example.is', en: 'you@example.com' },
-    annadPh: { is: 'Til dæmis hvenær best er að ná í þig', en: 'For example, the best time to reach you' },
-    senda: { is: 'Senda beiðni', en: 'Send request' },
-    sendir: { is: 'Sendi…', en: 'Sending…' },
-    takk: { is: 'Takk! Við förum yfir svörin þín og heyrum í þér fljótlega.', en: 'Thank you! We will go through your answers and get back to you soon.' },
-    villa: { is: 'Settu inn nafnið þitt og gilt netfang.', en: 'Please add your name and a valid email.' },
-    netvilla: { is: 'Ekki tókst að senda. Prófaðu aftur eða sendu línu á tveir@tveir.is.', en: 'It could not be sent. Try again or drop us a line at tveir@tveir.is.' },
-    tengMerki: { is: 'Áður en við byrjum', en: 'Before we start' },
-    tengH: { is: 'Hvernig náum við í þig?', en: 'How can we reach you?' },
-    tengHjalp: { is: 'Svo við getum farið yfir svörin þín og haft samband ef við getum hjálpað.', en: 'So we can go through your answers and get in touch if we can help.' },
-    tengAfram: { is: 'Áfram í spurningarnar', en: 'Continue to the questions' },
-    nafnValfrjalst: { is: 'Nafn (valfrjálst)', en: 'Name (optional)' },
-    simiNr: { is: 'Símanúmer', en: 'Phone number' },
-    simiPh: { is: 'Til dæmis 555 1234', en: 'For example +354 555 1234' },
-    villaNetfang: { is: 'Settu inn gilt netfang.', en: 'Please enter a valid email.' },
-    villaSimi: { is: 'Settu inn gilt símanúmer.', en: 'Please enter a valid phone number.' },
-    villaBaedi: { is: 'Settu inn gilt netfang og símanúmer.', en: 'Please enter a valid email and phone number.' },
-    hofumSamband: { is: function (n, s) { return 'Við höfum samband' + (n ? ' á ' + n : '') + (n && s ? ' eða' : '') + (s ? ' í síma ' + s : '') + '.'; }, en: function (n, s) { return 'We\u2019ll get in touch' + (n ? ' at ' + n : '') + (n && s ? ' or' : '') + (s ? ' on ' + s : '') + '.'; } },
-    einkalif: { is: 'Við geymum svörin þín og samskiptaupplýsingarnar til að geta haft samband við þig. Við notum þau ekki í neitt annað.', en: 'We store your answers and contact details so we can get back to you. We don’t use them for anything else.' },
-    aftur: { is: 'Byrja upp á nýtt', en: 'Start again' },
-    sjaAftur: { is: 'Sjá yfirlitið mitt aftur', en: 'See my overview again' },
-    gildra: { is: 'Ekki fylla þetta út', en: 'Do not fill this in' }
+    afram: { is: 'Áfram', en: 'Next', bs: 'Dalje' },
+    sjaNidurstodu: { is: 'Sjá hvað við getum gert', en: 'See what we can do', bs: 'Pogledaj šta možemo uraditi' },
+    sleppa: { is: 'Sleppa', en: 'Skip', bs: 'Preskoči' },
+    tilBaka: { is: '← Til baka', en: '← Back', bs: '← Nazad' },
+    af: { is: ' af ', en: ' of ', bs: ' od ' },
+    framvinda: { is: 'Framvinda', en: 'Progress', bs: 'Napredak' },
+    klstViku: { is: 'klst. á viku', en: 'hours a week', bs: 'sati sedmično' },
+    badge: { is: 'Þitt yfirlit', en: 'Your overview', bs: 'Tvoj pregled' },
+    fyrirsognSkyring: { is: 'Þetta er tíminn sem verkin taka þig í dag, samkvæmt þínum svörum.', en: 'That’s how much time these tasks take you now, based on your answers.', bs: 'Toliko vremena ti ovi poslovi trenutno uzimaju, prema tvojim odgovorima.' },
+    listiH: { is: 'Þetta myndum við taka af þér', en: 'This is what we would take off your hands', bs: 'Ovo bismo preuzeli od tebe' },
+    tekurIDag: { is: 'Tekur þig í dag: ', en: 'Time it takes you now: ', bs: 'Trenutno ti uzima: ' },
+    tryggingH: { is: 'Tímatrygging', en: 'Time guarantee', bs: 'Garancija vremena' },
+    trygging: { is: 'Ef þú færð ekki að minnsta kosti 5 klukkustundir á viku til baka innan 30 daga, höldum við áfram að vinna fyrir þig án endurgjalds.', en: 'If you don’t get at least 5 hours a week back within 30 days, we keep working for you free of charge.', bs: 'Ako u roku od 30 dana ne dobiješ nazad najmanje 5 sati sedmično, nastavljamo raditi za tebe besplatno.' },
+    loford: { is: 'Við setjum allt upp fyrir þig og kennum þér að nota gervigreind til að halda öllu gangandi og koma hlutunum í verk.', en: 'We set everything up for you and teach you to use AI to keep things running and get things done.', bs: 'Sve ti postavimo i naučimo te kako da uz pomoć vještačke inteligencije sve održavaš i obavljaš poslove.' },
+    samdaegurs: { is: 'Þú færð alltaf svar samdægurs ef eitthvað kemur upp.', en: 'You always get an answer the same day if anything comes up.', bs: 'Uvijek dobiješ odgovor istog dana ako nešto iskrsne.' },
+    ctaHn: { is: 'Fá tilboð í þetta', en: 'Get a quote for this', bs: 'Zatraži ponudu' },
+    sendir: { is: 'Sendi…', en: 'Sending…', bs: 'Šaljem…' },
+    takkTilbod: {
+      is: function (n, s) { return 'Takk! Við förum yfir þetta og höfum samband' + (n ? ' á ' + n : '') + (n && s ? ' eða' : '') + (s ? ' í síma ' + s : '') + ' fljótlega.'; },
+      en: function (n, s) { return 'Thank you! We’ll go through this and be in touch soon' + (n ? ' at ' + n : '') + (n && s ? ' or' : '') + (s ? ' on ' + s : '') + '.'; },
+      bs: function (n, s) { return 'Hvala! Pogledat ćemo sve i javiti ti se uskoro' + (n ? ' na ' + n : '') + (n && s ? ' ili' : '') + (s ? ' na broj ' + s : '') + '.'; }
+    },
+    netvilla: { is: 'Ekki tókst að senda. Prófaðu aftur eða sendu línu á tveir@tveir.is.', en: 'It could not be sent. Try again or drop us a line at tveir@tveir.is.', bs: 'Slanje nije uspjelo. Pokušaj ponovo ili piši na tveir@tveir.is.' },
+    aftur: { is: 'Byrja upp á nýtt', en: 'Start again', bs: 'Počni ispočetka' },
+    sjaAftur: { is: 'Sjá yfirlitið mitt aftur', en: 'See my overview again', bs: 'Pogledaj ponovo svoj pregled' },
+
+    /* Leiðin að fyrstu sölunni */
+    stofnaMerki: { is: 'Þín leið', en: 'Your path', bs: 'Tvoj put' },
+    stofnaH1: { is: 'Leiðin að <em>fyrstu sölunni</em>', en: 'The path to <em>your first sale</em>', bs: 'Put do <em>prve prodaje</em>' },
+    stofnaListiH: { is: 'Fimm skref, eitt í einu', en: 'Five steps, one at a time', bs: 'Pet koraka, jedan po jedan' },
+    stofnaMed: { is: 'Við förum í gegnum þetta með þér, skref fyrir skref, og kennum þér jafnóðum.', en: 'We go through it with you, step by step, and teach you along the way.', bs: 'Prolazimo kroz ovo s tobom, korak po korak, i učimo te usput.' },
+    stofnaHn: { is: 'Hjálpið mér að ná fyrstu sölunni', en: 'Help me make my first sale', bs: 'Pomozite mi da dođem do prve prodaje' },
+
+    /* Fyrsta skrefið: tengiliður */
+    tengMerki: { is: 'Áður en við byrjum', en: 'Before we start', bs: 'Prije nego što počnemo' },
+    tengH: { is: 'Hvernig náum við í þig?', en: 'How can we reach you?', bs: 'Kako te možemo kontaktirati?' },
+    tengHjalp: { is: 'Svo við getum farið yfir svörin þín og haft samband ef við getum hjálpað.', en: 'So we can go through your answers and get in touch if we can help.', bs: 'Da možemo pogledati tvoje odgovore i javiti ti se ako možemo pomoći.' },
+    tengAfram: { is: 'Áfram í spurningarnar', en: 'Continue to the questions', bs: 'Dalje na pitanja' },
+    nafnValfrjalst: { is: 'Nafn (valfrjálst)', en: 'Name (optional)', bs: 'Ime (nije obavezno)' },
+    netfang: { is: 'Netfang', en: 'Email', bs: 'Email' },
+    simiNr: { is: 'Símanúmer', en: 'Phone number', bs: 'Broj telefona' },
+    nafnPh: { is: 'Nafnið þitt', en: 'Your name', bs: 'Tvoje ime' },
+    netfangPh: { is: 'netfang@example.is', en: 'you@example.com', bs: 'ime@example.com' },
+    simiPh: { is: 'Til dæmis 555 1234', en: 'For example +354 555 1234', bs: 'Na primjer +387 61 123 456' },
+    villaNetfang: { is: 'Settu inn gilt netfang.', en: 'Please enter a valid email.', bs: 'Upiši ispravan email.' },
+    villaSimi: { is: 'Settu inn gilt símanúmer.', en: 'Please enter a valid phone number.', bs: 'Upiši ispravan broj telefona.' },
+    villaBaedi: { is: 'Settu inn gilt netfang og símanúmer.', en: 'Please enter a valid email and phone number.', bs: 'Upiši ispravan email i broj telefona.' },
+    einkalif: { is: 'Við geymum svörin þín og samskiptaupplýsingarnar til að geta haft samband við þig. Við notum þau ekki í neitt annað.', en: 'We store your answers and contact details so we can get back to you. We don’t use them for anything else.', bs: 'Čuvamo tvoje odgovore i kontakt podatke da bismo ti se mogli javiti. Ne koristimo ih ni za šta drugo.' },
+    gildra: { is: 'Ekki fylla þetta út', en: 'Do not fill this in', bs: 'Ne popunjavaj ovo' }
   };
 
   /* ---------- Staðan ---------- */
@@ -287,7 +317,11 @@
   function saekja() {
     try { var s = JSON.parse(localStorage.getItem(LYKILL) || 'null'); return s && typeof s === 'object' ? s : null; } catch (e) { return null; }
   }
-  function klaradi(s) { return !!(s && s.tengilidur && s.tengilidur.netfang && Array.isArray(s.verk) && s.verk.length && Array.isArray(s.markmid) && s.markmid.length); }
+  function klaradi(s) {
+    if (!s || !s.tengilidur || !s.tengilidur.netfang || !s.put) return false;
+    if (s.put === 'stofna') return Array.isArray(s.hindrun) && s.hindrun.length > 0;
+    return Array.isArray(s.verk) && s.verk.length > 0 && Array.isArray(s.markmid) && s.markmid.length > 0;
+  }
 
   function h(tag, eig, born) {
     var n = document.createElement(tag);
@@ -326,48 +360,74 @@
     });
     return n ? { lo: lo, hi: opid ? null : hi } : null;
   }
-  /* „2 til 4“, „allt að 1“, „að minnsta kosti 8“ */
-  function bil(lo, hi) {
-    var en = enska();
-    if (hi === null) return (en ? 'at least ' : 'að minnsta kosti ') + lo;
-    if (lo === 0) return (en ? 'up to ' : 'allt að ') + hi;
-    if (lo === hi) return String(lo);
-    return lo + (en ? ' to ' : ' til ') + hi;
+  /* Bosníska: 1 sat, 2 til 4 sata, 5 og fleiri sati (21 sat, 22 sata, 25 sati) */
+  function satiGen(n) { var x = sati(n); return x === 'sat' ? 'sata' : x; } /* genitiv iza „do“ */
+  function sati(n) { var e = n % 10, t = n % 100; if (e === 1 && t !== 11) return 'sat'; if (e >= 2 && e <= 4 && (t < 12 || t > 14)) return 'sata'; return 'sati'; }
+  /* „2 til 4 klst.“, „allt að 1 klst.“, „8 klst. eða meira“ (+ „á viku“ ef vika) */
+  function timiTexti(lo, hi, vika) {
+    var m = mal(), x;
+    if (m === 'en') {
+      var hr = function (n) { return n === 1 ? 'hour' : 'hours'; };
+      if (hi === null) x = lo + ' or more hours';
+      else if (lo === 0) x = 'up to ' + hi + ' ' + hr(hi);
+      else if (lo === hi) x = lo + ' ' + hr(lo);
+      else x = lo + ' to ' + hi + ' hours';
+      return x + (vika ? ' a week' : '');
+    }
+    if (m === 'bs') {
+      if (hi === null) x = lo + ' ili više sati';
+      else if (lo === 0) x = 'do ' + hi + ' ' + satiGen(hi);
+      else if (lo === hi) x = lo + ' ' + sati(lo);
+      else x = 'od ' + lo + ' do ' + hi + ' ' + satiGen(hi);
+      return x + (vika ? ' sedmično' : '');
+    }
+    if (hi === null) x = lo + ' klst. eða meira';
+    else if (lo === 0) x = 'allt að ' + hi + ' klst.';
+    else if (lo === hi) x = lo + ' klst.';
+    else x = lo + ' til ' + hi + ' klst.';
+    return x + (vika ? ' á viku' : '');
   }
-  /* Sama og bil() en skipt í [forskeyti, tala] fyrir stóru töluna */
-  function bilHlutar(lo, hi) {
-    var en = enska();
-    if (hi === null) return [en ? 'at least' : 'að minnsta kosti', String(lo)];
-    if (lo === 0) return [en ? 'up to' : 'allt að', String(hi)];
-    if (lo === hi) return ['', String(lo)];
-    return ['', lo + (en ? ' to ' : ' til ') + hi];
+  function timiTextiIs(lo, hi) {
+    if (hi === null) return lo + ' klst. eða meira';
+    if (lo === 0) return 'allt að ' + hi + ' klst.';
+    if (lo === hi) return lo + ' klst.';
+    return lo + ' til ' + hi + ' klst.';
   }
-  function klstOrd(hi) { return enska() ? (hi === 1 ? 'hour a week' : 'hours a week') : 'klst. á viku'; }
   function vaegi(svor, v) { var t = timabil((svor.klst || {})[v]); return t ? (t[1] === null ? 100 : t[0] + t[1]) : 0; }
 
   /* ---------- Framvinda og stjórnhnappar ---------- */
+  function synilegar() { var ut = []; SPURNINGAR.forEach(function (s, i) { if (synileg(i)) ut.push(i); }); return ut; }
   function framvinda(i) {
+    var vis = synilegar(), nr = vis.indexOf(i) + 1, alls = vis.length;
     return h('div', { 'class': 'ef-framvinda' }, [
-      h('div', { 'class': 'ef-framvinda__lina', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(SPURNINGAR.length), 'aria-valuenow': String(i + 1), 'aria-label': T(ORD.framvinda) }, [
-        h('i', { style: 'width:' + Math.round(((i + 1) / SPURNINGAR.length) * 100) + '%' })
+      h('div', { 'class': 'ef-framvinda__lina', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(alls), 'aria-valuenow': String(nr), 'aria-label': T(ORD.framvinda) }, [
+        h('i', { style: 'width:' + Math.round((nr / alls) * 100) + '%' })
       ]),
-      h('span', { 'class': 'ef-framvinda__tala', texti: (i + 1) + T(ORD.af) + SPURNINGAR.length })
+      h('span', { 'class': 'ef-framvinda__tala', texti: (st.svor.put ? nr + T(ORD.af) + alls : String(nr)) })
     ]);
   }
+  function fyrsta() { for (var j = 0; j < SPURNINGAR.length; j++) if (synileg(j)) return j; return 0; }
+  function fyrri(i) { var j = i - 1; while (j >= 0 && !synileg(j)) j--; return j; }
   function stjorn(i, afram, auka) {
     var til = h('button', { type: 'button', 'class': 'ef-til-baka', texti: T(ORD.tilBaka) });
-    til.addEventListener('click', function () { if (i > 0) spurning(fyrri(i)); else tengilidurSkref(); });
+    til.addEventListener('click', function () { var j = fyrri(i); if (j >= 0) spurning(j); else tengilidurSkref(); });
     return h('div', { 'class': 'ef-stjorn' }, [til, h('div', { 'class': 'ef-stjorn__haegri' }, [auka, afram])]);
   }
-  /* Spurningar sem eiga ekki við (t.d. starfsmannafjöldi án reksturs) hoppast yfir */
-  function synileg(i) { var s = SPURNINGAR[i]; return !s.synd || s.synd(st.svor); }
+  /* Hreinsar svör sem eiga ekki lengur við (t.d. eftir að skipt var um leið) */
+  function hreinsa() {
+    var l = leid();
+    if (Array.isArray(st.svor.verk)) {
+      st.svor.verk = st.svor.verk.filter(function (v) { var x = VERK.filter(function (y) { return y[0] === v; })[0]; return x && x[3].indexOf(l) > -1; });
+      if (st.svor.klst) Object.keys(st.svor.klst).forEach(function (k) { if (st.svor.verk.indexOf(k) < 0) delete st.svor.klst[k]; });
+    }
+  }
   function naest(i) {
-    geyma();
+    hreinsa(); geyma();
     var j = i + 1;
     while (j < SPURNINGAR.length && !synileg(j)) { delete st.svor[SPURNINGAR[j].id]; j++; }
     if (j < SPURNINGAR.length) spurning(j); else nidurstada(undefined, true);
   }
-  function fyrri(i) { var j = i - 1; while (j > 0 && !synileg(j)) j--; return j; }
+  function erSidust(i) { for (var j = i + 1; j < SPURNINGAR.length; j++) if (synileg(j)) return false; return true; }
 
   /* ---------- Ein spurning ---------- */
   function spurning(i, fokus) {
@@ -377,17 +437,20 @@
     if (s.gerd === 'texti') return spurningTexti(i, s, fokus);
 
     var fleiri = s.gerd === 'fleiri';
-    var valid = fleiri ? (Array.isArray(st.svor[s.id]) ? st.svor[s.id].slice() : []) : st.svor[s.id];
-    var afram = h('button', { type: 'button', 'class': 'btn btn--lg', texti: T(ORD.afram) });
+    var kostir = valkostirFyrir(s);
+    var leyfd = kostir.map(function (v) { return v[0]; });
+    var valid = fleiri ? (Array.isArray(st.svor[s.id]) ? st.svor[s.id].filter(function (x) { return leyfd.indexOf(x) > -1; }) : []) : st.svor[s.id];
+    var aframTexti = erSidust(i) ? (leid() === 'stofna' ? SPURNINGAR.filter(function (q) { return q.id === 'lysing'; })[0].aframTexti : ORD.sjaNidurstodu) : ORD.afram;
+    var afram = h('button', { type: 'button', 'class': 'btn btn--lg', texti: T(aframTexti) });
     function uppfaeraAfram() { afram.disabled = fleiri ? !valid.length : !valid; }
     afram.addEventListener('click', function () { if (!afram.disabled) { st.svor[s.id] = fleiri ? valid.slice() : valid; naest(i); } });
 
     var listi = h('ul', {
-      'class': 'ef-valkostir' + (fleiri ? ' ef-valkostir--fleiri' : '') + (s.valkostir.length <= 5 ? ' ef-valkostir--einn' : ''),
+      'class': 'ef-valkostir' + (fleiri ? ' ef-valkostir--fleiri' : '') + (kostir.length <= 5 ? ' ef-valkostir--einn' : ''),
       'aria-labelledby': 'ef-s'
-    }, s.valkostir.map(function (v) {
-      var a = fleiri ? valid.indexOf(v[0]) > -1 : valid === v[0];
-      var hn = h('button', { type: 'button', 'class': 'ef-val', 'data-val': v[0], 'aria-pressed': String(a) }, [
+    }, kostir.map(function (v) {
+      var virkur = fleiri ? valid.indexOf(v[0]) > -1 : valid === v[0];
+      var hn = h('button', { type: 'button', 'class': 'ef-val', 'data-val': v[0], 'aria-pressed': String(virkur) }, [
         h('span', { 'class': 'ef-val__merki', 'aria-hidden': 'true' }),
         h('span', { 'class': 'ef-val__texti' }, [T(v[1]), v[2] ? h('small', { texti: T(v[2]) }) : null])
       ]);
@@ -431,8 +494,8 @@
   /* Tími á hvert valið verk: ein röð af hnöppum á hvert verk */
   function spurningTimar(i, s, fokus) {
     var rod0 = VERK.map(function (x) { return x[0]; });
-    var verk = (st.svor.verk || []).slice().sort(function (a, b) { return rod0.indexOf(a) - rod0.indexOf(b); });
-    if (!verk.length) return spurning(i - 1, fokus);
+    var verk = (st.svor.verk || []).slice().sort(function (x, y) { return rod0.indexOf(x) - rod0.indexOf(y); });
+    if (!verk.length) return spurning(fyrri(i), fokus);
     var klst = {};
     verk.forEach(function (v) { var gamalt = (st.svor.klst || {})[v]; if (timabil(gamalt)) klst[v] = gamalt; });
     var afram = h('button', { type: 'button', 'class': 'btn btn--lg', texti: T(ORD.afram) });
@@ -445,14 +508,13 @@
       var hopur = h('div', { 'class': 'ef-timar__val', role: 'group', 'aria-labelledby': merki }, TIMAR.map(function (t) {
         var b = h('button', { type: 'button', 'class': 'ef-flis', 'aria-pressed': String(klst[v] === t[0]), texti: T(t[1]) });
         b.addEventListener('click', function () {
-          var fyrsta = !klst[v];
+          var fyrstaSvar = !klst[v];
           klst[v] = t[0];
           hopur.querySelectorAll('.ef-flis').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
           st.svor.klst = Object.assign({}, klst);
           rod.classList.add('is-svarad');
           uppfaeraAfram();
-          /* Fyrsta svar í röð: næsta röð sem vantar svar kemur í ljós */
-          if (fyrsta && !kyrrt) {
+          if (fyrstaSvar && !kyrrt) {
             var naestaRod = svid.querySelector('.ef-timar__rod:not(.is-svarad)');
             if (naestaRod) naestaRod.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
           }
@@ -481,15 +543,16 @@
     ], fokus);
   }
 
-  /* Valfrjáls texti í lokin */
+  /* Valfrjáls texti */
   function spurningTexti(i, s, fokus) {
     var svaedi = h('textarea', { id: 'ef-ord', 'class': 'ef-textasvar', rows: '3', maxlength: '400', placeholder: T(s.ph), 'aria-labelledby': 'ef-s', 'aria-describedby': 'ef-hj' });
-    svaedi.value = typeof st.svor.ord === 'string' ? st.svor.ord : '';
-    svaedi.addEventListener('input', function () { st.svor.ord = svaedi.value; geyma(); });
-    var afram = h('button', { type: 'button', 'class': 'btn btn--lg', texti: T(ORD.sjaNidurstodu) });
-    afram.addEventListener('click', function () { st.svor.ord = svaedi.value.trim(); naest(i); });
+    svaedi.value = typeof st.svor[s.id] === 'string' ? st.svor[s.id] : '';
+    svaedi.addEventListener('input', function () { st.svor[s.id] = svaedi.value; geyma(); });
+    var sidust = erSidust(i);
+    var afram = h('button', { type: 'button', 'class': 'btn btn--lg', texti: T(sidust ? (s.aframTexti || ORD.sjaNidurstodu) : ORD.afram) });
+    afram.addEventListener('click', function () { st.svor[s.id] = svaedi.value.trim(); naest(i); });
     var sleppa = h('button', { type: 'button', 'class': 'ef-sleppa', texti: T(ORD.sleppa) });
-    sleppa.addEventListener('click', function () { st.svor.ord = ''; naest(i); });
+    sleppa.addEventListener('click', function () { st.svor[s.id] = ''; naest(i); });
     syna([
       framvinda(i),
       h('div', { 'class': 'ef-spurning' }, [
@@ -501,32 +564,88 @@
     ], fokus);
   }
 
-  /* ---------- Niðurstaðan ---------- */
+  /* ---------- Það sem kemur fram í niðurstöðunni ---------- */
   function radLisi(svor) {
     var verk = (svor.verk || []).filter(function (v) { return RAD[v]; });
-    /* Það sem tekur mestan tíma fyrst, samkvæmt þeirra eigin svörum */
-    verk.sort(function (a, b) { return vaegi(svor, b) - vaegi(svor, a); });
+    verk.sort(function (x, y) { return vaegi(svor, y) - vaegi(svor, x); });
     return verk;
   }
 
-  function kort(rad, eig) {
-    return h('li', { 'class': 'ef-kort' + (eig.mest ? ' ef-kort--fyrst' : '') }, [
-      h('div', { 'class': 'ef-kort__efst' }, [
-        h('span', { 'class': 'ef-kort__nr', 'aria-hidden': 'true' }),
-        h('span', { 'class': 'ef-kort__flokkur', texti: T(rad.flokkur) }),
-        eig.mest ? h('span', { 'class': 'ef-kort__byrja', texti: T(ORD.mest) }) : null
-      ]),
-      h('h3', { texti: T(rad.titill) }),
-      h('p', { 'class': 'ef-kort__hvad', texti: T(rad.hvad) }),
-      eig.med ? h('p', { 'class': 'ef-kort__med', texti: T(eig.med) }) : null,
-      eig.timi ? h('p', { 'class': 'ef-kort__timi', texti: T(ORD.thuSagdir) + eig.timi }) : null
-    ]);
+  /* Leiðin að fyrstu sölunni: fimm skref sniðin að svörunum */
+  function stofnaSkref(svor) {
+    var styrkur = (svor.styrkur || []).filter(function (x) { return x !== 'annad'; }).map(function (id) {
+      var v = SPURNINGAR.filter(function (q) { return q.id === 'styrkur'; })[0].valkostir.filter(function (x) { return x[0] === id; })[0];
+      return v ? v[1] : null;
+    }).filter(Boolean);
+    /* Stutt heiti á styrkleikunum (á íslensku í þágufalli á eftir „í“) */
+    var STYRK = {
+      handverk: { is: 'handverki', en: 'crafts', bs: 'zanat' }, matur: { is: 'matargerð', en: 'food', bs: 'kuhanje' },
+      ithrottir: { is: 'íþróttum', en: 'sports', bs: 'sport' }, honnun: { is: 'hönnun', en: 'design', bs: 'dizajn' },
+      taekni: { is: 'tækni', en: 'tech', bs: 'tehnologija' }, sala: { is: 'sölu', en: 'sales', bs: 'prodaja' },
+      kennsla: { is: 'kennslu', en: 'teaching', bs: 'podučavanje' }, fegurd: { is: 'snyrtingu', en: 'beauty', bs: 'ljepota' }
+    };
+    var styrkIds = (svor.styrkur || []).filter(function (x) { return STYRK[x]; });
+    function listiStyrk(m) {
+      var l = styrkIds.map(function (x) { return STYRK[x][m]; });
+      var og = m === 'en' ? ' and ' : (m === 'bs' ? ' i ' : ' og ');
+      return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + og + l[l.length - 1];
+    }
+    var fyrirtaeki = svor.kaupandi === 'fyrirtaeki';
+    var skref = [];
+    if (svor.hugmynd === 'ja') skref.push({
+      t: { is: 'Prófaðu hugmyndina', en: 'Test the idea', bs: 'Testiraj ideju' },
+      f: { is: 'Þú talar við fimm manns sem gætu keypt af þér, áður en þú eyðir krónu.', en: 'Before you spend any money, you talk to five people who might buy from you.', bs: 'Razgovaraš s pet ljudi koji bi mogli kupiti od tebe, prije nego što išta potrošiš.' } });
+    else if (svor.hugmynd === 'nokkrar') skref.push({
+      t: { is: 'Veldu eina hugmynd', en: 'Pick one idea', bs: 'Izaberi jednu ideju' },
+      f: { is: 'Við berum hugmyndirnar saman og veljum þá sem er auðveldast að selja fyrst.', en: 'We compare your ideas and pick the one that is easiest to sell first.', bs: 'Uporedimo tvoje ideje i izaberemo onu koju je najlakše prvo prodati.' } });
+    else skref.push({
+      t: { is: 'Finndu hugmyndina', en: 'Find your idea', bs: 'Pronađi svoju ideju' },
+      f: styrkIds.length ? {
+        is: 'Við byrjum á styrkleikum þínum í ' + listiStyrk('is') + '. Svo finnum við tvær til þrjár hugmyndir sem passa.',
+        en: 'We start with your strengths in ' + listiStyrk('en') + '. Then we find two or three ideas that fit.',
+        bs: 'Krećemo od tvojih jakih strana: ' + listiStyrk('bs') + '. Onda nađemo dvije do tri ideje koje ti odgovaraju.'
+      } : { is: 'Við byrjum á því sem þú kannt og finnum tvær til þrjár hugmyndir sem passa.', en: 'We start with what you’re good at and find two or three ideas that fit.', bs: 'Krećemo od onoga što znaš i nađemo dvije do tri ideje koje ti odgovaraju.' } });
+    skref.push({
+      t: { is: 'Það sem þú selur', en: 'One simple offer', bs: 'Jedna jednostavna ponuda' },
+      f: fyrirtaeki
+        ? { is: 'Ein þjónusta á einu verði, sem leysir skýran vanda fyrir fyrirtæki.', en: 'One service, one price and a clear answer to which problem it solves for businesses.', bs: 'Jedna usluga, jedna cijena, jasno koji problem rješava firmi.' }
+        : { is: 'Ein vara eða þjónusta á einu verði, og þú veist nákvæmlega fyrir hvern hún er.', en: 'One product or service, one price and a clear idea of who it’s for.', bs: 'Jedan proizvod ili usluga, jedna cijena, jasno za koga je.' } });
+    skref.push({
+      t: { is: 'Einföld síða', en: 'A one-page site', bs: 'Jednostavna stranica' },
+      f: { is: 'Ein síða sem segir hvað þú býður upp á, fyrir hvern það er og hvernig fólk kaupir.', en: 'One page that says what you offer, who it’s for and how people buy.', bs: 'Jedna stranica koja kaže šta nudiš, za koga i kako se kupuje.' } });
+    skref.push({
+      t: { is: 'Fyrstu 10 viðskiptavinirnir', en: 'The first 10 customers', bs: 'Prvih 10 kupaca' },
+      f: fyrirtaeki
+        ? { is: 'Þú hefur beint samband við 10 fyrirtæki sem passa. Við hjálpum þér með skilaboðin.', en: 'You reach out directly to 10 businesses that are a good fit. We help you write the messages.', bs: 'Direktno kontaktiraš 10 firmi kojima tvoja ponuda odgovara. Pomažemo ti s porukama.' }
+        : { is: 'Þú byrjar á fólkinu sem þú þekkir og samfélagsmiðlunum. Við hjálpum þér með skilaboðin.', en: 'You start with people you know and your social media. We help you write the messages.', bs: 'Počinješ od ljudi koje poznaješ i društvenih mreža. Pomažemo ti s porukama.' } });
+    skref.push({
+      t: { is: 'Fyrsta salan', en: 'The first sale', bs: 'Prva prodaja' },
+      f: svor.selt === 'oft'
+        ? { is: 'Þú kannt að selja. Nú gerirðu það undir þínu eigin nafni.', en: 'You know how to sell. Now you do it under your own name.', bs: 'Znaš prodavati. Sada to radiš pod svojim imenom.' }
+        : { is: 'Þú nærð fyrstu sölunni og lærir af henni áður en þú byggir ofan á hana.', en: 'You make your first sale and learn from it before you build more.', bs: 'Ostvariš prvu prodaju i učiš iz nje prije nego što kreneš dalje.' } });
+    return skref;
   }
+  /* Ein lína á hverja hindrun sem var valin */
+  var HINDRUN_LINA = {
+    timi: { is: 'Leiðin er sniðin að þeim tíma sem þú hefur.', en: 'The path is set up to fit the time you have.', bs: 'Put je napravljen tako da stane u vrijeme koje imaš.' },
+    peningar: { is: 'Þú prófar hugmyndina áður en þú eyðir peningum.', en: 'You test the idea before you spend any money.', bs: 'Prvo testiraš, pa tek onda trošiš novac.' },
+    sjalfstraust: { is: 'Þú þarft ekki að hafa allt á hreinu. Við gerum þetta saman.', en: 'You don’t need to have it all figured out. We’ll do this together.', bs: 'Ne moraš imati sve riješeno. Idemo zajedno.' },
+    byrja: { is: 'Þú byrjar á skrefi 1 og hugsar ekki lengra í bili.', en: 'You start with step 1 and don’t think further ahead for now.', bs: 'Počinješ s korakom 1. Samo s tim.' }
+  };
+
+  var PAKKAR = {
+    timi: { is: 'Tími til baka', en: 'Time back', bs: 'Vrijeme nazad' },
+    kerfi: { is: 'Allt kerfið', en: 'The whole system', bs: 'Cijeli sistem' },
+    fyrsta: { is: 'Fyrsta salan', en: 'The first sale', bs: 'Prva prodaja' }
+  };
 
   /* Samantekt fyrir Tveir, alltaf á íslensku svo hún lesist eins í pósthólfinu */
   function samantekt(svor) {
     var ut = {};
+    ut['Leið'] = TI(LEIDIR[leid(svor)]);
+    if (svor.pakki && PAKKAR[svor.pakki]) ut['Pakki sem smellt var á'] = TI(PAKKAR[svor.pakki]);
     SPURNINGAR.forEach(function (s) {
+      if (s.id === 'put' || !synilegS(s, svor)) return;
       var gildi = svor[s.id];
       if (s.gerd === 'timar') {
         ut[TI(s.texti)] = (svor.verk || []).map(function (v) {
@@ -539,29 +658,40 @@
       var heiti = function (id) { var v = s.valkostir.filter(function (x) { return x[0] === id; })[0]; return v ? TI(v[1]) : id; };
       ut[TI(s.texti)] = Array.isArray(gildi) ? gildi.map(heiti).join(', ') : (gildi ? heiti(gildi) : '');
     });
-    var sam = samtals(svor);
-    if (sam) ut['Samtals á viku (þeirra mat)'] = (sam.hi === null ? 'að minnsta kosti ' + sam.lo : (sam.lo === 0 ? 'allt að ' + sam.hi : sam.lo + ' til ' + sam.hi)) + ' klst.';
-    ut['Það sem við myndum gera'] = radLisi(svor).map(function (v) { return TI(RAD[v].titill); })
-      .concat(svor.gervi === 'aldrei' ? [TI(GERVI_KORT.titill)] : []).join(' | ');
+    if (leid(svor) === 'stofna') {
+      ut['Leiðin að fyrstu sölunni'] = stofnaSkref(svor).map(function (x) { return TI(x.t); }).join(' | ');
+    } else {
+      var sam = samtals(svor);
+      if (sam) ut['Samtals á viku (þeirra mat)'] = timiTextiIs(sam.lo, sam.hi);
+      ut['Það sem við myndum gera'] = radLisi(svor).map(function (v) { return TI(RAD[v].t); })
+        .concat(svor.gervi === 'aldrei' ? [TI(GERVI_RAD.t)] : []).join(' | ');
+    }
     return ut;
   }
 
   /* ---------- Sending til Tveir (Formspree) ----------
      gerd 'svor': sjálfkrafa þegar spurningunum lýkur.
-     gerd 'tilbod': þegar ýtt er á Fá tilboð í þetta. */
-  function sendaTilTveir(svor, gerd, skilabod) {
+     gerd 'tilbod': þegar ýtt er á takkann í lokin. */
+  function sendaTilTveir(svor, gerd) {
     var t = svor.tengilidur || {};
+    var stofna = leid(svor) === 'stofna';
+    var forskeyti = mal() === 'bs' ? '[BS] ' : '';
+    var efni = gerd === 'tilbod'
+      ? (stofna ? 'Einfalda: Fyrsta salan, beiðni um hjálp af tveir.is' : 'Einfalda: beiðni um tilboð af tveir.is')
+      : (stofna ? 'Einfalda: ný svör, Fyrsta salan' : 'Einfalda: ný svör af tveir.is');
     var gogn = new FormData();
     gogn.append('nafn', t.nafn || '');
     gogn.append('netfang', t.netfang || '');
     gogn.append('simi', t.simi || '');
     gogn.append('_replyto', t.netfang || '');
     gogn.append('_gotcha', st.gildra || '');
-    gogn.append('_subject', gerd === 'tilbod' ? 'Einfalda: beiðni um tilboð af tveir.is' : 'Einfalda: ný svör af tveir.is');
-    gogn.append('gerd', gerd === 'tilbod' ? 'BEIÐNI UM TILBOÐ' : 'Svör (ekki enn beðið um tilboð)');
-    gogn.append('tungumal', enska() ? 'enska' : 'íslenska');
-    if (gerd === 'tilbod') gogn.append('skilabod', skilabod || '');
+    gogn.append('_subject', forskeyti + efni);
+    gogn.append('gerd', gerd === 'tilbod' ? (stofna ? 'BEIÐNI: HJÁLP AÐ FYRSTU SÖLUNNI' : 'BEIÐNI UM TILBOÐ') : 'Svör (ekki enn beðið um tilboð)');
+    gogn.append('tungumal', { is: 'íslenska', en: 'enska', bs: 'bosníska' }[mal()]);
     var sam = samantekt(svor); Object.keys(sam).forEach(function (k) { gogn.append(k, sam[k]); });
+    if (window.tveirRakning) {
+      try { gogn.append('uppruni', window.tveirRakning.lysing()); window.tveirRakning.skra(gogn, gerd === 'tilbod' ? 'Einfalda: beiðni' : 'Einfalda: svör'); } catch (e) { /* rakning má aldrei stöðva sendinguna */ }
+    }
     return fetch(FORMSPREE, { method: 'POST', body: gogn, headers: { Accept: 'application/json' } })
       .then(function (svar) { if (!svar.ok) throw new Error('villa'); return svar; });
   }
@@ -606,7 +736,7 @@
       vista();
       st.gildra = gildra.value;
       st.sentSvor = false;
-      spurning(0);
+      spurning(fyrsta());
     });
     syna([
       h('p', { 'class': 'ef-merki', texti: T(ORD.tengMerki) }),
@@ -619,40 +749,13 @@
     ], fokus);
   }
 
-  /* Ein skýr setning á hvert atriði: hvað það þýðir fyrir þig */
-  var FYRIR = {
-    reikningar: { is: 'Þú þarft ekki lengur að setjast niður á kvöldin til að búa til reikninga.', en: 'You no longer sit down in the evening to make invoices.' },
-    innheimta: { is: 'Þú þarft ekki lengur að muna hver skuldar hvað eða elta greiðslur.', en: 'You no longer have to remember who owes what or chase payments.' },
-    tilbod: { is: 'Þú skrifar nokkra punkta og tilboðið er tilbúið til að senda.', en: 'You jot down a few notes and the quote is ready to send.' },
-    bokanir: { is: 'Þú hættir að svara í síma til að finna lausan tíma.', en: 'You stop answering the phone to find a free slot.' },
-    spurningar: { is: 'Þú svarar bara því sem þarf virkilega á þér að halda.', en: 'You only answer what really needs you.' },
-    postur: { is: 'Í innhólfinu er bara það sem þú þarft að svara og svörin eru tilbúin.', en: 'Your inbox only holds what you need to answer, with replies ready to go.' },
-    samfelag: { is: 'Þú þarft ekki að hugsa um samfélagsmiðla á hverjum degi.', en: 'You don\u2019t have to think about social media every day.' },
-    vaktir: { is: 'Starfsfólkið sér vaktirnar sínar án þess að hringja í þig.', en: 'Your staff see their shifts without calling you.' },
-    bokhald: { is: 'Enginn bunki af kvittunum um mánaðamót.', en: 'No pile of receipts at the end of the month.' },
-    yfirlit: { is: 'Þú sérð hvernig gengur á einum stað, án þess að taka saman tölur.', en: 'You see how things are going in one place, without adding up numbers.' },
-    gervi: { is: 'Við kennum þér að nota hana í daglegu starfi, skref fyrir skref.', en: 'We teach you to use it in your daily work, step by step.' }
-  };
-
-  /* Fyrirsögnin: tíminn sem verkin taka í dag, eftir þeirra eigin svörum */
-  function fyrirsogn(sam) {
-    var en = enska();
-    if (!sam) return en ? 'This is what we can take off your hands.' : 'Þetta getum við tekið af þér.';
-    var tala;
-    if (sam.hi === null) tala = en ? sam.lo + ' or more hours' : sam.lo + ' klst. eða meira';
-    else if (sam.lo === 0) tala = en ? 'up to ' + sam.hi + (sam.hi === 1 ? ' hour' : ' hours') : 'allt að ' + sam.hi + ' klst.';
-    else if (sam.lo === sam.hi) tala = en ? sam.lo + ' hours' : sam.lo + ' klst.';
-    else tala = en ? sam.lo + ' to ' + sam.hi + ' hours' : sam.lo + ' til ' + sam.hi + ' klst.';
-    return en ? 'You could get <em>' + tala + '</em> a week back.' : 'Þú gætir fengið <em>' + tala + '</em> á viku til baka.';
-  }
-
-  /* Takkinn í lokin: einn smellur sendir beiðni um tilboð */
-  function tilbodTakki(svor) {
+  /* Takkinn í lokin: einn smellur sendir beiðnina */
+  function lokaTakki(svor, texti) {
     var t = svor.tengilidur || {};
     var stada = h('p', { 'class': 'ef-form__stada', role: 'status', 'aria-live': 'polite', hidden: true });
-    var senda = h('button', { type: 'button', 'class': 'btn btn--lg ef-tilbod__takki', texti: T(ORD.ctaHn) });
+    var senda = h('button', { type: 'button', 'class': 'btn btn--lg ef-tilbod__takki', texti: T(texti) });
     var svaedi = h('div', { 'class': 'ef-tilbod' }, [senda, stada]);
-    function birta(texti, gerd) { stada.textContent = texti; stada.className = 'ef-form__stada ef-form__stada--' + gerd; stada.hidden = false; }
+    function birta(x, gerd) { stada.textContent = x; stada.className = 'ef-form__stada ef-form__stada--' + gerd; stada.hidden = false; }
     function buid() { senda.hidden = true; birta(T(ORD.takkTilbod)(t.netfang, t.simi), 'takk'); }
     if (st.tilbodSent) buid();
     senda.addEventListener('click', function () {
@@ -660,47 +763,71 @@
       senda.disabled = true; senda.textContent = T(ORD.sendir);
       st.tilbodSendir = true;
       stada.hidden = true; stada.textContent = '';
-      sendaTilTveir(svor, 'tilbod', '')
+      sendaTilTveir(svor, 'tilbod')
         .then(function () {
           st.tilbodSendir = false; st.tilbodSent = true;
           buid(); stada.setAttribute('tabindex', '-1'); stada.focus();
           try { if (window.gtag) window.gtag('event', 'einfalda_tilbod'); } catch (er) { /* ekkert */ }
         })
-        .catch(function () { st.tilbodSendir = false; birta(T(ORD.netvilla), 'villa'); senda.disabled = false; senda.textContent = T(ORD.ctaHn); });
+        .catch(function () { st.tilbodSendir = false; birta(T(ORD.netvilla), 'villa'); senda.disabled = false; senda.textContent = T(texti); });
     });
     return svaedi;
+  }
+
+  function afturTakki() {
+    var aftur = h('button', { type: 'button', 'class': 'ef-til-baka ef-aftur', texti: T(ORD.aftur) });
+    aftur.addEventListener('click', function () {
+      /* Tengiliðurinn helst, svörin hreinsast */
+      st.svor = { tengilidur: st.svor.tengilidur }; st.tilbodSent = false; geyma(); tengilidurSkref();
+    });
+    return h('div', { 'class': 'ef-stjorn' }, [aftur]);
+  }
+
+  function numeradur(atridi) {
+    return h('ol', { 'class': 'ef-skyrsla' }, atridi.map(function (x, n) {
+      return h('li', { 'class': 'ef-skyrsla__atridi' }, [
+        h('span', { 'class': 'ef-skyrsla__nr', 'aria-hidden': 'true', texti: String(n + 1) }),
+        h('div', { 'class': 'ef-skyrsla__texti' }, [
+          h('h3', { texti: T(x.t) }),
+          h('p', { texti: T(x.f) }),
+          x.timi ? h('p', { 'class': 'ef-skyrsla__timi', texti: T(ORD.tekurIDag) + x.timi }) : null
+        ])
+      ]);
+    }));
+  }
+
+  /* Fyrirsögnin: tíminn sem verkin taka í dag, eftir þeirra eigin svörum */
+  function fyrirsogn(sam) {
+    var m = mal();
+    if (!sam) return { is: 'Þetta getum við tekið af þér.', en: 'This is what we can take off your hands.', bs: 'Ovo možemo preuzeti od tebe.' }[m];
+    var x = timiTexti(sam.lo, sam.hi, false);
+    if (m === 'en') return 'You could get <em>' + x + '</em> a week back.';
+    if (m === 'bs') return 'Moglo bi ti se vratiti <em>' + x + '</em> sedmično.';
+    return 'Þú gætir fengið <em>' + x + '</em> á viku til baka.';
   }
 
   /* nytt: true þegar spurningunum var að ljúka (þá fara svörin sjálfkrafa til Tveir) */
   function nidurstada(fokus, nytt) {
     st.i = SPURNINGAR.length;
     var svor = st.svor;
-    var verk = radLisi(svor);
+    if (leid(svor) === 'stofna') nidurstadaStofna(svor, fokus);
+    else nidurstadaTimi(svor, fokus);
+    if (nytt && !st.sentSvor) {
+      st.sentSvor = true;
+      sendaTilTveir(svor, 'svor')
+        .then(function () { svor.sent = true; geyma(); })
+        .catch(function () { st.sentSvor = false; });
+      try { if (window.gtag) window.gtag('event', 'einfalda_plan'); } catch (e) { /* ekkert */ }
+    }
+  }
+
+  function nidurstadaTimi(svor, fokus) {
     var sam = samtals(svor);
-
-    var atridi = verk.map(function (v) {
+    var atridi = radLisi(svor).map(function (v) {
       var t = timabil((svor.klst || {})[v]);
-      return { titill: RAD[v].titill, fyrir: FYRIR[v], timi: t ? bil(t[0], t[1]) + ' ' + klstOrd(t[1]) : null };
+      return { t: RAD[v].t, f: RAD[v].f, timi: t ? timiTexti(t[0], t[1], true) : null };
     });
-    if (svor.gervi === 'aldrei') atridi.push({ titill: GERVI_KORT.titill, fyrir: FYRIR.gervi, timi: null });
-
-    var listi = h('ol', { 'class': 'ef-skyrsla' }, atridi.map(function (a, n) {
-      return h('li', { 'class': 'ef-skyrsla__atridi' }, [
-        h('span', { 'class': 'ef-skyrsla__nr', 'aria-hidden': 'true', texti: String(n + 1) }),
-        h('div', { 'class': 'ef-skyrsla__texti' }, [
-          h('h3', { texti: T(a.titill) }),
-          h('p', { texti: T(a.fyrir) }),
-          a.timi ? h('p', { 'class': 'ef-skyrsla__timi', texti: T(ORD.thuSagdir) + a.timi }) : null
-        ])
-      ]);
-    }));
-
-    var aftur = h('button', { type: 'button', 'class': 'ef-til-baka ef-aftur', texti: T(ORD.aftur) });
-    aftur.addEventListener('click', function () {
-      /* Tengiliðurinn helst, svörin hreinsast */
-      st.svor = { tengilidur: st.svor.tengilidur }; st.tilbodSent = false; geyma(); tengilidurSkref();
-    });
-
+    if (svor.gervi === 'aldrei') atridi.push(GERVI_RAD);
     syna([
       h('div', { 'class': 'ef-plan__haus' }, [
         h('p', { 'class': 'ef-merki', texti: T(ORD.badge) }),
@@ -708,20 +835,37 @@
         sam ? h('p', { 'class': 'lead', texti: T(ORD.fyrirsognSkyring) }) : null
       ]),
       h('h2', { 'class': 'ef-plan__undir', texti: T(ORD.listiH) }),
-      listi,
+      numeradur(atridi),
+      h('div', { 'class': 'ef-trygging' }, [
+        h('h2', { texti: T(ORD.tryggingH) }),
+        h('p', { texti: T(ORD.trygging) })
+      ]),
       h('div', { 'class': 'ef-lok', id: 'tilbod' }, [
         h('p', { 'class': 'ef-lok__lina', texti: T(ORD.loford) }),
-        h('p', { 'class': 'ef-lok__lina', texti: T(ORD.adstodStutt) }),
-        tilbodTakki(svor)
+        h('p', { 'class': 'ef-lok__lina', texti: T(ORD.samdaegurs) }),
+        lokaTakki(svor, ORD.ctaHn)
       ]),
-      h('div', { 'class': 'ef-stjorn' }, [aftur])
+      afturTakki()
     ], fokus);
+  }
 
-    if (nytt && !st.sentSvor) {
-      st.sentSvor = true;
-      sendaTilTveir(svor, 'svor').catch(function () { st.sentSvor = false; });
-      try { if (window.gtag) window.gtag('event', 'einfalda_plan'); } catch (e) { /* ekkert */ }
-    }
+  function nidurstadaStofna(svor, fokus) {
+    var linur = (svor.hindrun || []).map(function (x) { return HINDRUN_LINA[x]; }).filter(Boolean);
+    syna([
+      h('div', { 'class': 'ef-plan__haus' }, [
+        h('p', { 'class': 'ef-merki', texti: T(ORD.stofnaMerki) }),
+        h('h1', { html: T(ORD.stofnaH1) }),
+        linur.length ? h('p', { 'class': 'lead', texti: linur.map(T).join(' ') }) : null
+      ]),
+      h('h2', { 'class': 'ef-plan__undir', texti: T(ORD.stofnaListiH) }),
+      numeradur(stofnaSkref(svor)),
+      h('div', { 'class': 'ef-lok', id: 'tilbod' }, [
+        h('p', { 'class': 'ef-lok__lina', texti: T(ORD.stofnaMed) }),
+        h('p', { 'class': 'ef-lok__lina', texti: T(ORD.samdaegurs) }),
+        lokaTakki(svor, ORD.stofnaHn)
+      ]),
+      afturTakki()
+    ], fokus);
   }
 
   /* ---------- Ræsing ---------- */
@@ -729,7 +873,7 @@
   /* aria-label á upphafinu (main.js sér bara um texta) */
   var merktir = Array.prototype.slice.call(svid.querySelectorAll('[data-en-label]'));
   merktir.forEach(function (el) { el.setAttribute('data-is-label', el.getAttribute('aria-label') || ''); });
-  function merkjaMal() { merktir.forEach(function (el) { el.setAttribute('aria-label', el.getAttribute(enska() ? 'data-en-label' : 'data-is-label')); }); }
+  function merkjaMal() { merktir.forEach(function (el) { el.setAttribute('aria-label', el.getAttribute(mal() === 'en' ? 'data-en-label' : 'data-is-label')); }); }
   merkjaMal();
   (function () {
     var stadur = svid.querySelector('.ef-byrjun .hero-ctas');
@@ -748,14 +892,21 @@
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
   svid.addEventListener('click', function (e) {
-    if (e.target.closest('[data-ef="byrja"]')) {
+    var byrja = e.target.closest('[data-ef="byrja"]');
+    if (byrja) {
       /* Ný umferð: tengiliður úr fyrri heimsókn er fylltur inn til þæginda */
-      var fyrri = (vistad && vistad.tengilidur) || st.svor.tengilidur;
-      st.svor = fyrri ? { tengilidur: fyrri } : {};
-      st.tilbodSent = false; st.tilbodTexti = '';
+      var fyrriT = (vistad && vistad.tengilidur) || st.svor.tengilidur;
+      st.svor = fyrriT ? { tengilidur: fyrriT } : {};
+      /* Pakkatakkarnir: Fyrsta salan fer beint í leiðina að fyrstu sölunni */
+      var pakki = byrja.getAttribute('data-pakki');
+      if (pakki && PAKKAR[pakki]) {
+        st.svor.pakki = pakki;
+        if (pakki === 'fyrsta') { st.svor.put = 'stofna'; st.svor.putFast = true; }
+      }
+      st.tilbodSent = false;
       tengilidurSkref();
       return;
     }
-    if (e.target.closest('[data-ef="sja-aftur"]') && klaradi(vistad)) { st.svor = vistad; st.sentSvor = true; nidurstada(); }
+    if (e.target.closest('[data-ef="sja-aftur"]') && klaradi(vistad)) { st.svor = vistad; st.sentSvor = !!vistad.sent; nidurstada(undefined, !vistad.sent); }
   });
 })();
