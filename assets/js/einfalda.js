@@ -42,7 +42,7 @@
     ] },
     { id: 'tol', texti: 'Hvaða forrit notar þú nú þegar?', hjalp: 'Planið notar það sem þú átt fyrir. Veldu allt sem á við.', gerd: 'fleiri', valkostir: [
       ['google', 'Gmail eða Google dagatal', ''], ['microsoft', 'Outlook eða Excel', ''],
-      ['payday', 'Payday', ''], ['dk', 'DK', ''], ['noona', 'Noona', ''], ['shopify', 'Shopify', ''],
+      ['noona', 'Noona', ''], ['shopify', 'Shopify', ''],
       ['meta', 'Facebook eða Instagram', ''], ['ai', 'ChatGPT eða Claude', ''], ['ekkert', 'Ekkert sérstakt', '']
     ] },
     { id: 'gervi', texti: 'Hefur þú notað gervigreind eins og ChatGPT eða Claude?', gerd: 'einn', valkostir: [
@@ -104,16 +104,12 @@
       hvad: 'Ef þú rukkar sama fólkið fyrir það sama í hverjum mánuði þarf ekki að búa reikninginn til í hvert sinn. Bókhaldskerfið sendir hann sjálft.',
       timi: 'Uppsetning: um 10 mínútur á hvern viðskiptavin',
       skref: {
-        payday: ['Í Payday: farðu í <b>Sala</b> og svo <b>Áskriftir</b>.', 'Fylltu út reikninginn eins og venjulega: viðskiptavinur, línur og VSK.', 'Veldu tíðni, til dæmis mánaðarlega, og vistaðu. Áskriftarreikningar fara út klukkan 9 á morgnana.', 'Hakaðu við <b>Krafa í netbanka</b> svo krafan fari líka í bankann og Payday merki reikninginn greiddan sjálft. Til þess þarf bankinn að vera tengdur undir <b>Stillingar</b>, <b>Fyrirtæki</b>, <b>Banki</b>.'],
-        dk: ['Í dk heitir þetta <b>Áskriftapantanir</b>. Það er viðbót við sölureikninga, svo athugaðu hvort hún sé í þinni áskrift.', 'Búðu til áskriftarpöntun eins og sölureikning, veldu áskriftarflokk og tíðni (dag, viku, mánuð eða ár).', 'Í hverju tímabili: <b>F5 Valmynd</b> og svo að flytja áskriftapantanir yfir á reikninga. Þá verða allir reikningarnir til í einu.', 'Sendu þá svo alla í einu. Það er ekki alveg sjálfvirkt, en eitt handtak í stað margra.'],
         annad: ['Flest bókhaldskerfi geta sent endurtekna reikninga sjálf.', 'Leitaðu að „endurteknir reikningar“ eða „áskrift“ í kerfinu þínu.', 'Byrjaðu á þeim viðskiptavini sem þú rukkar oftast.']
       } },
     kvittanir: { flokkur: 'Bókhald', titill: 'Kvittanir beint úr símanum',
       hvad: 'Engin skókassi af kvittunum um mánaðamót. Þú tekur mynd strax og hún fer á réttan stað.',
       timi: 'Uppsetning: um 10 mínútur',
       skref: {
-        payday: ['Payday er ekki með app, en þú getur sett vefinn á heimaskjáinn: opnaðu payday.is í símanum og veldu <b>Add to Home Screen</b>.', 'Farðu í <b>Útgjöld</b> og svo <b>Hlaða upp skjali / Taka mynd</b>. Payday reynir sjálft að lesa kennitölu, dagsetningu og upphæð.', 'Kvittanir í tölvupósti: áframsendu þær á <b>kennitala@kvittun.payday.is</b> (kennitala fyrirtækisins) og þær verða að drögum.', 'Gerðu þetta að vana: mynd strax við kassann, ekki um mánaðamót.'],
-        dk: ['Sæktu dk One appið í símann. Athugaðu að innlestur kostnaðarreikninga sé virkur í dk áskriftinni.', 'Í appinu: <b>Kostnaður</b> og svo <b>Innlestur skjala</b>. Taktu mynd af kvittuninni.', 'Hún fer beint í bókhaldið og bíður þar eftir skráningu.', 'Gerðu þetta að vana: mynd strax við kassann, ekki um mánaðamót.'],
         annad: ['Athugaðu hvort bókhaldskerfið þitt eða bókarinn taki við myndum af kvittunum úr síma.', 'Ef ekki: búðu til eina möppu í símanum eða í Google Drive fyrir kvittanir mánaðarins.', 'Gerðu þetta að vana: mynd strax við kassann, ekki seinna.', 'Spurðu bókarann hvernig hann vill fá þær, það sparar ykkur báðum tíma.']
       } },
     skipuleggja: { flokkur: 'Samfélagsmiðlar', titill: 'Settu inn færslur vikunnar í einu lagi',
@@ -271,9 +267,8 @@
   function veljaSkref(rad, tol) {
     var s = rad.skref;
     if (s.allt) return s.allt;
-    var rodun = ['noona', 'payday', 'dk', 'google', 'microsoft'];
+    var rodun = ['noona', 'google', 'microsoft'];
     for (var k = 0; k < rodun.length; k++) if (tol.indexOf(rodun[k]) > -1 && s[rodun[k]]) return s[rodun[k]];
-    /* Bókanir án Noona en með Google: bókunarsíða í Google Calendar */
     return s.annad || s.google || s.microsoft;
   }
 
@@ -286,7 +281,7 @@
       if (v === 'skilabod') { if (svor.samband === 'meta' || svor.samband === 'blandad' || tol.indexOf('meta') > -1) baeta('metaSvor'); baeta('spurningar'); }
       if (v === 'bokanir') baeta('netbokun');
       if (v === 'tilbod') { baeta('tilbodAi'); baeta('endurteknir'); }
-      if (v === 'bokhald') { baeta('kvittanir'); if (tol.indexOf('payday') > -1 || tol.indexOf('dk') > -1) baeta('endurteknir'); }
+      if (v === 'bokhald') baeta('kvittanir');
       if (v === 'samfelag') { baeta('skipuleggja'); baeta('hugmyndir'); }
       if (v === 'skyrslur') { baeta('tafla'); baeta('tolurAi'); }
       if (v === 'texti') { baeta('texti'); baeta('tala'); }
