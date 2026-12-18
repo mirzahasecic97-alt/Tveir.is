@@ -249,8 +249,9 @@ async function start() {
         ]);
       })(),
 
-      /* ---------- taxtar ---------- */
-      el('section', { class: 'card pblokk', style: 'margin-top:clamp(16px,2vw,22px)' }, [
+      /* ---------- taxtar ----------
+         Taxtar tengjast engu fyrirtæki, svo félagi sér þá ekki */
+      ek.felagi ? null : el('section', { class: 'card pblokk', style: 'margin-top:clamp(16px,2vw,22px)' }, [
         el('div', { class: 'pyfir' }, [
           el('h2', { texti: 'Taxtar' }),
           el('button', { type: 'button', class: 'btn btn--sm btn--ghost', texti: 'Nýr taxti',
@@ -411,7 +412,13 @@ async function start() {
   /* Fyrirtækið í kerfinu sem samningurinn eða aukaverkefnið tilheyrir.
      Þarf til að búa til reikningsdrög (kennitala og netfang fyrir reikninga). */
   function fyrirtaekisVal(r, vid) {
-    const val = el('select', {}, [el('option', { value: '', texti: 'Ekki tengt' })].concat(
+    /* Félagi sér bara Saman og sín fyrirtæki, og gagnagrunnurinn tekur ekki
+       við færslu frá honum án fyrirtækis. Því er ekkert "Ekki tengt" hjá honum. */
+    const krafist = !!ek.felagi;
+    const fyrsti = krafist
+      ? el('option', { value: '', texti: 'Veldu fyrirtæki', disabled: true, selected: !r.fyrirtaeki_id })
+      : el('option', { value: '', texti: 'Ekki tengt' });
+    const val = el('select', { required: krafist }, [fyrsti].concat(
       [...fyrirtaekin].sort((a, b) => String(a.nafn).localeCompare(String(b.nafn), 'is'))
         .map((f) => el('option', { value: f.id, selected: f.id === r.fyrirtaeki_id, texti: f.nafn }))));
     val.addEventListener('change', () => {
@@ -421,10 +428,15 @@ async function start() {
     return {
       node: el('label', { class: 'field' }, [
         el('span', { texti: 'Fyrirtæki í kerfinu' }), val,
-        el('span', { class: 'skyring', texti: 'Þarf til að búa til reikningsdrög.' })
+        el('span', { class: 'skyring', texti: krafist ? 'Veldu fyrirtækið sem þetta tilheyrir.' : 'Þarf til að búa til reikningsdrög.' })
       ]),
       /* Bara sent ef því var breytt, svo eldri gagnagrunnur án dálksins virki áfram */
-      ut() { const v = val.value || null; return v === (r.fyrirtaeki_id || null) ? {} : { fyrirtaeki_id: v }; }
+      ut() {
+        const v = val.value || null;
+        if (krafist && !v) { val.focus(); throw new Error('Veldu fyrirtæki.'); }
+        if (krafist && !r.id) return { fyrirtaeki_id: v };
+        return v === (r.fyrirtaeki_id || null) ? {} : { fyrirtaeki_id: v };
+      }
     };
   }
 
@@ -436,7 +448,7 @@ async function start() {
     const lykur = el('input', { type: 'month', value: s.lykur || '' });
     const fyr = fyrirtaekisVal(s, vid);
     spjald(s.id ? 'Samningur' : 'Nýr samningur', [
-      reitur('Viðskiptavinur', vid), fyrirtaekin.length ? fyr.node : null, reitur('Þjónusta', thj),
+      reitur('Viðskiptavinur', vid), fyrirtaekin.length || ek.felagi ? fyr.node : null, reitur('Þjónusta', thj),
       upp.node,
       el('div', { class: 'field-row' }, [reitur('Hefst', hefst), reitur('Lýkur (valfrjálst)', lykur)])
     ], async () => {
@@ -462,7 +474,7 @@ async function start() {
     const greitt = hak(a.greitt);
     const fyr = fyrirtaekisVal(a, vid);
     spjald(a.id ? 'Aukaverkefni' : 'Nýtt aukaverkefni', [
-      reitur('Verkefni', heiti), reitur('Viðskiptavinur', vid), fyrirtaekin.length ? fyr.node : null,
+      reitur('Verkefni', heiti), reitur('Viðskiptavinur', vid), fyrirtaekin.length || ek.felagi ? fyr.node : null,
       upp.node,
       el('div', { class: 'field-row' }, [reitur('Dagsetning', dags), reitur('Staða', stada)]),
       tikk('Greitt', greitt)

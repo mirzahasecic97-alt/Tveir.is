@@ -6,7 +6,8 @@ import {
   gogn, el, tom, fylla, dags, erSeint, pilla, taskLina, kronur, lesaTolu,
   vardaHlid, teiknaHaus, STODUR_VERK,
   geymt, geyma, ervalid, tengingaSpjald, tilkynna,
-  lesaUpphaed, snyrtaUpphaed, upphaedInntak, stofa, erTveir, lykill, opnaBodGlugga, tengdarVeitur
+  lesaUpphaed, snyrtaUpphaed, upphaedInntak, stofa, erTveir, lykill, opnaBodGlugga, tengdarVeitur,
+  erFelagasida, harEigendur
 } from './portal.js';
 import { NU_MAN, manHeiti, NAESTI, naestiMan, MAN, pPlus, pAn, pMed, lesaMedVsk, reiknivel } from './bokreikningur.js';
 
@@ -39,6 +40,30 @@ async function start() {
   }
   let breyta = false;
   let dregid = null;
+
+  /* Hver á viðskiptavininn: einn stjórnandi eða Saman (Félagar). Sést bara
+     þar sem félagar eru og eftir að gagnagrunnurinn fékk dálkana. Bara
+     aðalstjórnandinn breytir því, félagi sér merkið en ekki valið. */
+  const synaEign = () => erFelagasida(ek) && harEigendur(hlad && hlad[2]);
+  const breytaEign = () => synaEign() && !ek.felagi;
+  const stjornendur = () => ((hlad && hlad[3]) || []).filter((n) => n.hlutverk === 'admin');
+  const eignGildi = (f) => (f.saman ? 'saman' : f.eigandi_id || '');
+  const eignHeiti = (f) => {
+    if (f.saman) return 'Saman';
+    if (!f.eigandi_id) return 'Ómerkt';
+    if (f.eigandi_id === ek.id) return 'Þitt';
+    const n = stjornendur().find((x) => x.id === f.eigandi_id);
+    return n ? String(n.nafn || n.netfang).split(' ')[0] : 'Ómerkt';
+  };
+  const eignBreyting = (v) => (v === 'saman' ? { saman: true, eigandi_id: null } : { saman: false, eigandi_id: v || null });
+  function eignarVal(gildi) {
+    return el('select', { 'aria-label': 'Hver á viðskiptavininn' }, [
+      el('option', { value: 'saman', texti: 'Saman', selected: gildi === 'saman' })
+    ].concat(stjornendur().map((n) => el('option', {
+      value: n.id, texti: (n.nafn || n.netfang) + (n.id === ek.id ? ' (þú)' : ''), selected: gildi === n.id
+    }))).concat(gildi === '' || (gildi !== 'saman' && !stjornendur().some((n) => n.id === gildi))
+      ? [el('option', { value: gildi, texti: 'Ómerkt', selected: true })] : []));
+  }
 
   /* Gögnin eru sótt einu sinni. Flipar og síur teikna bara upp á nýtt
      úr því sem er komið, það er það sem gerði flipana hæga. */
@@ -461,6 +486,8 @@ async function start() {
                       el('button', { type: 'button', class: 'nafn', texti: f.nafn, title: 'Breyta fyrirtækinu',
                                      style: 'background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer; text-align:left',
                                      onclick: () => fyrirtaekiForm(f) }),
+                      synaEign() ? el('span', { class: 'eign' + (f.saman ? ' eign--saman' : !f.eigandi_id ? ' eign--omerkt' : ''),
+                                               title: 'Hver á viðskiptavininn', texti: eignHeiti(f) }) : null,
                       f.er_askrift
                         ? el('div', { style: 'font-size:12.5px; color:var(--soft)',
                                       texti: 'Áskrift' + (f.askrift_verd ? ' · ' + kronur(f.askrift_verd) : '') })
@@ -668,6 +695,7 @@ async function start() {
     const nafn = el('input', { type: 'text', required: true, value: f.nafn || '' });
     const kennitala = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', value: f.kennitala || '', placeholder: '10 tölustafir' });
     const reikningsnetfang = el('input', { type: 'email', autocomplete: 'off', value: f.reikningsnetfang || '', placeholder: 'bokhald@fyrirtaeki.is' });
+    const eign = breytaEign() ? eignarVal(eignGildi(f)) : null;
     const villa = el('div', { class: 'form-status form-status--err', hidden: true });
     const d = el('dialog', { class: 'pdialog' }, [el('div', { class: 'pdialog__kort' }, [
       el('div', { class: 'pdialog__haus' }, [
@@ -682,6 +710,7 @@ async function start() {
           const breytt = { nafn: nafn.value.trim() };
           if (kennitala.value.trim() !== (f.kennitala || '')) breytt.kennitala = kennitala.value;
           if (reikningsnetfang.value.trim() !== (f.reikningsnetfang || '')) breytt.reikningsnetfang = reikningsnetfang.value;
+          if (eign && eign.value !== eignGildi(f)) Object.assign(breytt, eignBreyting(eign.value));
           await g.uppfaeraFyrirtaeki(f.id, breytt);
           d.close(); teikna();
         } catch (er) { villa.textContent = er.message; villa.hidden = false; }
@@ -689,6 +718,7 @@ async function start() {
         el('label', { class: 'field' }, [el('span', { texti: 'Nafn' }), nafn]),
         el('label', { class: 'field' }, [el('span', { texti: 'Kennitala' }), kennitala]),
         el('label', { class: 'field' }, [el('span', { texti: 'Netfang fyrir reikninga' }), reikningsnetfang]),
+        eign ? el('label', { class: 'field' }, [el('span', { texti: 'Hver á viðskiptavininn' }), eign]) : null,
         el('p', { class: 'skyring', texti: 'Reikningsdrög í Payday og DK þurfa kennitölu fyrirtækisins.' }),
         villa,
         el('div', { style: 'display:flex; gap:10px; flex-wrap:wrap' }, [
@@ -710,6 +740,8 @@ async function start() {
     const kennitala = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: '10 tölustafir' });
     const reikningsnetfang = el('input', { type: 'email', autocomplete: 'off', placeholder: 'bokhald@fyrirtaeki.is' });
     const askrift = el('input', { type: 'text', placeholder: 'Til dæmis: vefsíða í áskrift' });
+    /* Sá sem stofnar á fyrirtækið nema annað sé valið. Félagi á alltaf sitt. */
+    const eign = breytaEign() ? eignarVal(ek.id) : null;
     const villa = el('div', { class: 'form-status form-status--err', hidden: true });
 
     const verd = el('input', {
@@ -746,7 +778,8 @@ async function start() {
             ...(reikningsnetfang.value.trim() ? { reikningsnetfang: reikningsnetfang.value } : {}),
             askrift: askrift.value.trim() || null,
             er_askrift: erAskrift.value === 'ja',
-            askrift_verd: erAskrift.value === 'ja' ? lesaUpphaed(verd) : null
+            askrift_verd: erAskrift.value === 'ja' ? lesaUpphaed(verd) : null,
+            ...(eign && eign.value !== ek.id ? eignBreyting(eign.value) : {})
           });
           d.close(); teikna();
         } catch (f) { villa.textContent = f.message; villa.hidden = false; }
@@ -757,6 +790,7 @@ async function start() {
         el('label', { class: 'field' }, [el('span', { texti: 'Hvað gerum við fyrir þau' }), askrift]),
         el('div', { class: 'field' }, [el('span', { texti: 'Greitt' }), erAskrift]),
         verdReitur,
+        eign ? el('label', { class: 'field' }, [el('span', { texti: 'Hver á viðskiptavininn' }), eign]) : null,
         el('p', { class: 'skyring',
                   texti: 'Fyrirtæki í áskrift getur sent verkefni án budgets ef það rúmast innan samningsins. Öll önnur þurfa að setja budget.' }),
         villa,

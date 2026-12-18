@@ -15,7 +15,7 @@ let minEk = null;
 /* Stofan úr síðustu síðu í þessum flipa, svo liturinn komi strax */
 const geymdStofa = (() => {
   if (!ALVORU) return null;
-  try { const x = JSON.parse(sessionStorage.getItem('glerhus-tveir-eg-2') || 'null'); return x && x.stofa && typeof x.stofa === 'object' ? x.stofa : null; }
+  try { const x = JSON.parse(sessionStorage.getItem('glerhus-tveir-eg-3') || sessionStorage.getItem('glerhus-tveir-eg-2') || 'null'); return x && x.stofa && typeof x.stofa === 'object' ? x.stofa : null; }
   catch (e) { return null; }
 })();
 /* Stofa innskráða notandans: { id, nafn, slug, stada, netfang, merki_url, litur,
@@ -30,6 +30,12 @@ export function stofa() {
 export const lykill = (nafn) => stofuLykill(nafn, minEk);
 /* Tveir sjálf: gamla vinnulagið helst óbreytt (engin uppsetning, sama orðalag) */
 export const erTveir = () => { const s = stofa(); return !!s && (s.slug === 'tveir' || s.sendir_fra === 'tveir'); };
+/* Félagar: Tveir (og sýnidæmið) skiptir viðskiptavinum á milli eigenda.
+   Aðrar stofur sjá þetta ekki nema einhver þar sé merktur félagi. */
+export const erFelagasida = (ek) => !!ek && ek.hlutverk === 'admin'
+  && (ek.felagi === true || erTveir() || (!ALVORU && !sersnid));
+/* Er gagnagrunnurinn kominn með eigendur (fyrirtaeki.saman og eigandi_id)? */
+export const harEigendur = (fyrirtaekin) => (fyrirtaekin || []).some((f) => f && 'saman' in f);
 
 /* Kom fólk inn með hlekk úr pósti? Supabase les slóðina og hreinsar hana
    um leið og það ræsir, svo við lítum á hana fyrst. Geymt í flipanum því
@@ -696,6 +702,7 @@ export function teiknaHaus(ek, heiti) {
     },
     (sersnid && !ertengt('googlecalendar')) || (erNyStofa() && !ervalid('dagskra')) ? null : { slod: 'dagatal.html', heiti: 'Dagatal' },
     ervalid('tekjur') ? { slod: 'bokhald.html', heiti: 'Bókhald' } : null,
+    ervalid('tekjur') && erFelagasida(ek) ? { slod: 'felagar.html', heiti: 'Félagar' } : null,
     ervalid('tolfraedi') ? { slod: 'tolfraedi.html', heiti: 'Tölfræði' } : null,
     /* Verslun: þegar Shopify tengingin hefur staðist prófun */
     (tengdarGeymdar() || []).includes('shopify') ? { slod: 'verslun.html', heiti: 'Verslun' } : null,
@@ -1539,11 +1546,14 @@ export function taskLina(t, { admin, eftir }) {
 export async function opnaBodGlugga({ hlutverk = 'vidskiptavinur', netfang = '', nafn = '', fyrirtaeki_id = '', fyrirtaeki, eftir, festaHlutverk } = {}) {
   const g = await gogn();
   const fyrirtaekin = fyrirtaeki || await g.fyrirtaeki().catch(() => []);
+  /* Félagi býður bara viðskiptavinum. Gagnagrunnurinn og bjoda-notanda stöðva hitt líka. */
+  const felagi = !!((minEk || await g.eg().catch(() => null) || {}).felagi);
+  if (felagi) hlutverk = 'vidskiptavinur';
   const inNetfang = el('input', { type: 'email', required: true, autocomplete: 'off', value: netfang, placeholder: 'nafn@fyrirtaeki.is' });
   const inNafn = el('input', { type: 'text', autocomplete: 'off', value: nafn, placeholder: 'Fullt nafn' });
   const valHlutverk = el('select', { 'aria-label': 'Hlutverk' }, [
     el('option', { value: 'vidskiptavinur', texti: 'Viðskiptavinur', selected: hlutverk === 'vidskiptavinur' }),
-    el('option', { value: 'admin', texti: 'Stjórnandi', selected: hlutverk === 'admin' })
+    felagi ? null : el('option', { value: 'admin', texti: 'Stjórnandi', selected: hlutverk === 'admin' })
   ]);
   const valFyrirtaeki = el('select', { 'aria-label': 'Fyrirtæki' }, [el('option', { value: '', texti: 'Velja fyrirtæki' })]
     .concat(fyrirtaekin.map((f) => el('option', { value: f.id, texti: f.nafn, selected: f.id === fyrirtaeki_id }))));

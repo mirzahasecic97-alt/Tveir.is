@@ -2147,3 +2147,29 @@ body.sk-les .page-head.sk-haus { display: none !important; }
 .tf-handvirkt[open] > summary { margin-bottom: 10px; }
 
 #senda-skyrslu { scroll-margin-top: 96px; }
+
+/* --------------------------------------------------------------------------
+   29. Félagar: hver á viðskiptavininn og tekjur hvers félaga
+   -------------------------------------------------------------------------- */
+.eign {
+  display: inline-block; margin-left: 8px; padding: 3px 9px; vertical-align: 1px;
+  border-radius: var(--r-pill); white-space: nowrap;
+  font: 500 11.5px/1.3 var(--f-body); background: #eef1f6; color: #5a6b86;
+}
+.eign--saman  { background: var(--accs); color: var(--acc); }
+.eign--omerkt { background: #fff2e0; color: #a4681a; }
+.fel__eigendur .eign { margin-left: 0; }
+
+.fel__tafla { min-width: 520px; font-variant-numeric: tabular-nums; }
+.fel__tafla th small, .fel__man small {
+  display: block; margin-top: 4px; font: 400 11.5px/1.2 var(--f-body);
+  color: var(--soft); letter-spacing: 0;
+}
+.fel__tafla th { vertical-align: bottom; line-height: 1.2; }
+.fel__tafla .tala { text-align: right; white-space: nowrap; padding-left: 14px; }
+.fel__tafla .fel__alls { font-weight: 600; color: var(--ink); }
+.fel__tafla td.er-null { color: var(--soft); font-weight: 400; }
+.fel__tafla tr.er-nu .fel__man { color: var(--acc); font-weight: 600; }
+.fel__tafla tr.er-framtid td { opacity: .7; }
+.fel__tafla tfoot td { font-weight: 600; border-top: 2px solid var(--line); }
+.fel__man { white-space: nowrap; }

@@ -235,7 +235,7 @@ const GERVIGREIND_VERK = ['svar_thradur', 'svar_fyrirspurn', 'samantekt_thradur'
 /* Síðasta stofa sem sást í þessum flipa. Gerir stofuLykill samstilltan. */
 let sidastaStofa = null;
 try {
-  const x = JSON.parse(sessionStorage.getItem('glerhus-tveir-eg-2') || 'null');
+  const x = JSON.parse(sessionStorage.getItem('glerhus-tveir-eg-3') || sessionStorage.getItem('glerhus-tveir-eg-2') || 'null');
   if (x && x.stofa_id) sidastaStofa = x.stofa_id;
 } catch (e) { /* lokað sessionStorage */ }
 
@@ -350,6 +350,15 @@ function hreintFyrirtaeki(f) {
     if (n && !NETFANG.test(n)) throw new Error('Netfang fyrir reikninga er ekki rétt.');
     ut.reikningsnetfang = n || null;
   }
+  /* Hver á viðskiptavininn: einn stjórnandi (eigandi_id) eða Saman.
+     Gagnagrunnurinn passar sjálfur að eigandinn sé stjórnandi í stofunni. */
+  if ('saman' in ut) ut.saman = ut.saman === true;
+  if ('eigandi_id' in ut) {
+    const e = ut.eigandi_id ? String(ut.eigandi_id).trim() : '';
+    if (e && !/^[A-Za-z0-9-]{1,64}$/.test(e)) throw new Error('Eigandinn er ekki á réttu formi.');
+    ut.eigandi_id = e || null;
+  }
+  if (ut.saman === true) ut.eigandi_id = null;
   return ut;
 }
 
@@ -504,8 +513,8 @@ async function supabaseBakendi() {
      ákveður hvað hver má sjá, sama hvað stendur hér. */
   let minn = null;
   let iGangi = null;
-  const LYKILL_EG = 'glerhus-tveir-eg-2';
-  const GAMLIR_LYKLAR = ['tveir-eg'];
+  const LYKILL_EG = 'glerhus-tveir-eg-3';
+  const GAMLIR_LYKLAR = ['tveir-eg', 'glerhus-tveir-eg-2'];
 
   /* Geymt efni lotunnar: prófíllinn og síðuminnið (tveir-sida-*). Fer þegar
      annar notandi skráir sig inn í sama flipa, svo stofa sjái aldrei
@@ -546,9 +555,12 @@ async function supabaseBakendi() {
     + fk('fyrirtaeki') + '(id, nafn, merki_url, er_askrift, askrift_verd), stofa:' + fk('stofur', 'stofa_id') + '(' + STOFA_DALKAR + ')';
 
   async function saekjaEg(id) {
-    const [prof, stada] = await Promise.all([
+    const [prof, stada, fel] = await Promise.all([
       sb.from('notendur').select(egDalkar()).eq('id', id).maybeSingle(),
-      sb.rpc('min_stada')
+      sb.rpc('min_stada'),
+      /* Félagi (notendur.felagi) sér bara sameiginlega viðskiptavini og sína.
+         Villa telst nei: þetta stýrir bara viðmótinu, RLS ræður gögnunum. */
+      sb.rpc('er_felagi').then((r) => r, () => ({ error: true }))
     ]);
     let svar = prof;
     if (svar.error && gamaltSkema(svar.error)) {
@@ -562,13 +574,40 @@ async function supabaseBakendi() {
     const min_stada = stada.error ? null : hreinMinStada(stada.data);
     const d = svar.data;
     const { stofa: s, ...rest } = d;
-    return {
+    const ut = {
       ...rest,
       stofa_id: d.stofa_id || (min_stada && min_stada.stofa_id) || null,
       er_eigandi: !!(d.er_eigandi || (min_stada && min_stada.er_eigandi)),
+      felagi: !!(fel && !fel.error && fel.data === true),
       stofa: hreinStofa(s, min_stada),
       min_stada
     };
+    /* Netvilla eða annað óvænt: nei í þetta sinn, en ekki geymt í flipanum,
+       svo næsta síða spyr aftur. Fallið ekki til (gagnagrunnurinn án félaga): nei. */
+    if (fel && fel.error && !(fel.error !== true && vantarToflu(fel.error))) ut.felagi_ovisst = true;
+    return ut;
+  }
+
+  /* Er notandinn enn félagi eða ekki? Prófíllinn í flipanum getur verið frá því
+     áður en stjórnandi var merktur félagi (eða merkið tekið af). Spurt einu sinni
+     á hverri síðu, án þess að tefja hana. Ef svarið er annað en geymda gildið er
+     allt sem flipinn geymdi hent (prófíllinn og síðuminnið) og síðan hlaðin aftur. */
+  let felagiAthugad = false;
+  function athugaFelaga(m) {
+    if (felagiAthugad || !m || m.hlutverk !== 'admin' || typeof location === 'undefined') return;
+    felagiAthugad = true;
+    sb.rpc('er_felagi').then(({ data, error }) => {
+      if (error || typeof data !== 'boolean' || data === !!m.felagi) return;
+      if (!minn || minn.id !== m.id) return;
+      let nyleg = false;
+      try {
+        nyleg = Date.now() - Number(sessionStorage.getItem('glerhus-felagi-endurhlada') || 0) < 30000;
+        sessionStorage.setItem('glerhus-felagi-endurhlada', String(Date.now()));
+      } catch (e) { /* lokað */ }
+      minn = null;
+      hreinsaLotu();
+      if (!nyleg) location.reload();
+    }, () => { /* netvilla: næsta síða spyr aftur */ });
   }
 
   /* eg({ ferskt: true }) sækir prófílinn aftur, t.d. eftir að stofunni var breytt */
@@ -578,12 +617,14 @@ async function supabaseBakendi() {
     const user = session && session.user;
     if (!user) { if (minn) { minn = null; hreinsaLotu(); } return null; }
     if (minn && minn.id !== user.id) { minn = null; hreinsaLotu(); }
-    if (minn && !ferskt) return minn;
+    if (minn && !ferskt) { athugaFelaga(minn); return minn; }
     if (!ferskt) {
       try {
         const geymt = JSON.parse(sessionStorage.getItem(LYKILL_EG) || 'null');
-        if (geymt && geymt.id === user.id) { minn = geymt; sidastaStofa = minn.stofa_id || null; return minn; }
-        if (geymt) hreinsaLotu();
+        if (geymt && geymt.id === user.id) { minn = geymt; sidastaStofa = minn.stofa_id || null; athugaFelaga(minn); return minn; }
+        /* Annar notandi, eða prófíll undir eldri lykli (fyrir félaga): síðuminnið
+           (tveir-sida-*) var vistað með honum og fer líka */
+        if (geymt || GAMLIR_LYKLAR.some((k) => sessionStorage.getItem(k) !== null)) hreinsaLotu();
       } catch (e) { /* ekkert geymt */ }
     }
     /* Margar einingar spyrja í einu þegar síðan opnast: ein fyrirspurn dugar */
@@ -593,7 +634,8 @@ async function supabaseBakendi() {
         if (iGangi === verk) iGangi = null;
         minn = m;
         sidastaStofa = (m && m.stofa_id) || null;
-        if (m) geymaEg(m);
+        if (m && !m.felagi_ovisst) geymaEg(m);
+        if (m && !m.felagi_ovisst) felagiAthugad = true;   // nýsótt: þarf ekki að spyrja aftur á þessari síðu
         return m;
       }, (villa) => { if (iGangi === verk) iGangi = null; throw villa; });
       iGangi = verk;
@@ -1674,18 +1716,22 @@ function prufuBakendi() {
     const fyr = [
       { id: 'f1', nafn: 'Hlíðarkaup',      askrift: 'Efni og samfélagsmiðlar',
         er_askrift: true,  askrift_verd: 290000, merki_url: null,
-        kennitala: '5501069990', reikningsnetfang: 'bokhald@hlidarkaup.is' },
+        kennitala: '5501069990', reikningsnetfang: 'bokhald@hlidarkaup.is',
+        saman: true, eigandi_id: null },
       { id: 'f2', nafn: 'Steinvík ehf.', askrift: 'Vefsíða í áskrift',
         er_askrift: true,  askrift_verd: 45000, merki_url: null,
-        kennitala: '6602119990', reikningsnetfang: null },
+        kennitala: '6602119990', reikningsnetfang: null,
+        saman: false, eigandi_id: 'u-mirza' },
       { id: 'f3', nafn: 'Fossberg ehf.',     askrift: 'Sölutækifæri',
         er_askrift: false, askrift_verd: null, merki_url: null,
-        kennitala: null, reikningsnetfang: null }
+        kennitala: null, reikningsnetfang: null,
+        saman: false, eigandi_id: 'u-oskar' }
     ];
 
     const notendur = [
-      { id: 'u-mirza', nafn: 'Sara Jónsdóttir', netfang: 'sara@nordurljos.is', hlutverk: 'admin', fyrirtaeki_id: null },
-      { id: 'u-oskar', nafn: 'Baldur Einarsson', netfang: 'baldur@nordurljos.is', hlutverk: 'admin', fyrirtaeki_id: null },
+      { id: 'u-mirza', nafn: 'Sara Jónsdóttir', netfang: 'sara@nordurljos.is', hlutverk: 'admin', fyrirtaeki_id: null, felagi: false },
+      /* Félagi: sér bara sameiginlega viðskiptavini (Saman) og sína eigin */
+      { id: 'u-oskar', nafn: 'Baldur Einarsson', netfang: 'baldur@nordurljos.is', hlutverk: 'admin', fyrirtaeki_id: null, felagi: true },
       { id: 'u-haf',   nafn: 'Anna Jónsdóttir', netfang: 'anna@steinvik.is', hlutverk: 'vidskiptavinur', fyrirtaeki_id: 'f2' },
       { id: 'u-kron',  nafn: 'Páll Guðmundsson', netfang: 'pall@hlidarkaup.is', hlutverk: 'vidskiptavinur', fyrirtaeki_id: 'f1' }
     ];
@@ -1998,6 +2044,18 @@ function prufuBakendi() {
         /* mirza@vefnum er ekki til. Eldri vistun hafði það. */
         (vistað.notendur || []).forEach((n) => {
           if (n.netfang === 'mirza@tveir.is' || n.netfang === 'tveir@tveir.is') n.netfang = 'sara@nordurljos.is';
+          if (n.felagi === undefined) n.felagi = n.id === 'u-oskar';
+        });
+        /* Eldri vistun hafði enga eigendur: sömu og í nýju sýnidæmi, annars sá sem stofnaði */
+        const eignSjalf = new Map(sjalf.fyrirtaeki.map((f) => [f.id, f]));
+        (vistað.fyrirtaeki || []).forEach((f) => {
+          if (f.saman === undefined && f.eigandi_id === undefined) {
+            const s = eignSjalf.get(f.id);
+            f.saman = s ? s.saman : false;
+            f.eigandi_id = s ? s.eigandi_id : 'u-mirza';
+          }
+          if (f.saman === undefined) f.saman = false;
+          if (f.eigandi_id === undefined) f.eigandi_id = f.saman ? null : 'u-mirza';
         });
         return vistað;
       }
@@ -2132,20 +2190,21 @@ function prufuBakendi() {
       return {
         ...n, fyrirtaeki: n.fyrirtaeki_id ? finna(g.fyrirtaeki, n.fyrirtaeki_id) : null,
         stofa_id: PRUFA_STOFA_ID, er_eigandi: n.id === 'u-mirza',
+        felagi: n.hlutverk === 'admin' && n.felagi === true,
         stofa: prufuStofa(), min_stada: prufuMinStada(n)
       };
     },
 
     async verkefni(fyrirtaeki_id) {
       return g.verkefni
-        .filter((v) => !fyrirtaeki_id || v.fyrirtaeki_id === fyrirtaeki_id)
+        .filter((v) => (!fyrirtaeki_id || v.fyrirtaeki_id === fyrirtaeki_id) && maSjaEign(v.fyrirtaeki_id))
         .map((v) => ({ ...v, fyrirtaeki: fyrNafn(v.fyrirtaeki_id) }))
         .sort(nyjast);
     },
 
     async verkefniEitt(id) {
       const v = finna(g.verkefni, id);
-      return v ? { ...v, fyrirtaeki: fyrNafn(v.fyrirtaeki_id) } : null;
+      return v && maSjaEign(v.fyrirtaeki_id) ? { ...v, fyrirtaeki: fyrNafn(v.fyrirtaeki_id) } : null;
     },
 
     async nyVerkefnatillaga({ titill, lysing, skiladagur, budget, innan_samnings }) {
@@ -2165,6 +2224,8 @@ function prufuBakendi() {
 
     async uppfaeraVerkefni(id, breytingar) {
       const v = finna(g.verkefni, id);
+      if (!v || !maSjaEign(v.fyrirtaeki_id)) throw new Error('Verkefnið fannst ekki.');
+      if (breytingar && breytingar.fyrirtaeki_id !== undefined) verjaEign(breytingar.fyrirtaeki_id);
       Object.assign(v, breytingar, { uppfaert: new Date().toISOString() });
       vista(); return v;
     },
@@ -2172,7 +2233,7 @@ function prufuBakendi() {
     async taskar({ fyrirtaeki_id, verkefni_id } = {}) {
       const listi = g.taskar
         .filter((t) => (!fyrirtaeki_id || t.fyrirtaeki_id === fyrirtaeki_id)
-                    && (!verkefni_id || t.verkefni_id === verkefni_id))
+                    && (!verkefni_id || t.verkefni_id === verkefni_id) && maSjaEign(t.fyrirtaeki_id))
         .map(skreyta);
       return verkefni_id
         ? listi.sort((a, b) => (Number(a.rod) || 0) - (Number(b.rod) || 0)
@@ -2191,6 +2252,7 @@ function prufuBakendi() {
         hofundur: ek.id,
         stofnad: new Date().toISOString(), uppfaert: new Date().toISOString()
       };
+      verjaEign(t.fyrirtaeki_id);
       g.taskar.unshift(t);
       reiknaFramvindu(t.verkefni_id);
       vista(); return skreyta(t);
@@ -2198,6 +2260,8 @@ function prufuBakendi() {
 
     async uppfaeraTask(id, breytingar) {
       const t = finna(g.taskar, id);
+      if (!t || !maSjaEign(t.fyrirtaeki_id)) throw new Error('Verkið fannst ekki.');
+      if (breytingar && breytingar.fyrirtaeki_id !== undefined) verjaEign(breytingar.fyrirtaeki_id);
       Object.assign(t, breytingar, { uppfaert: new Date().toISOString() });
       if (breytingar.stada === 'lokid') t.lokid_dags = new Date().toISOString();
       if (breytingar.stada && breytingar.stada !== 'lokid') t.lokid_dags = null;
@@ -2206,6 +2270,7 @@ function prufuBakendi() {
     },
 
     async athugasemdir(task_id) {
+      if (!maSjaEign(taskEign(task_id))) return [];
       return g.athugasemdir
         .filter((a) => a.task_id === task_id)
         .map((a) => ({ ...a, notandi: finna(g.notendur, a.hofundur) }))
@@ -2213,18 +2278,28 @@ function prufuBakendi() {
     },
 
     async nyAthugasemd(task_id, texti) {
+      verjaEign(taskEign(task_id));
       const ek = await this.eg();
       const a = { id: nyttId(), task_id, texti, hofundur: ek.id, stofnad: new Date().toISOString() };
       g.athugasemdir.push(a); vista();
       return { ...a, notandi: finna(g.notendur, ek.id) };
     },
 
-    async fyrirtaeki() { return [...g.fyrirtaeki].sort((a, b) => a.nafn.localeCompare(b.nafn, 'is')); },
+    async fyrirtaeki() {
+      return g.fyrirtaeki.filter((f) => maSjaEign(f.id)).sort((a, b) => a.nafn.localeCompare(b.nafn, 'is'));
+    },
 
+    /* Sama og eign_fyrirtaekis: nýtt fyrirtæki félaga er hans, annars á
+       sá sem stofnar það nema annað sé valið */
     async nyttFyrirtaeki(fyrirtaeki) {
+      const hreint = hreintFyrirtaeki(fyrirtaeki);
+      if (erFelagiPrufa()) { hreint.saman = false; hreint.eigandi_id = g.innskradur; }
+      if (!hreint.saman && !hreint.eigandi_id) hreint.eigandi_id = g.innskradur;
+      if (hreint.eigandi_id) verjaEiganda(hreint.eigandi_id);
       const f = {
         id: nyttId(), merki_url: null, er_askrift: false, askrift_verd: null, kennitala: null, reikningsnetfang: null,
-        ...hreintFyrirtaeki(fyrirtaeki), stofnad: new Date().toISOString()
+        saman: false, eigandi_id: null,
+        ...hreint, stofnad: new Date().toISOString()
       };
       g.fyrirtaeki.push(f); vista(); return f;
     },
@@ -2232,17 +2307,26 @@ function prufuBakendi() {
     async uppfaeraFyrirtaeki(id, breytingar) {
       krefjastAdmin();
       const f = finna(g.fyrirtaeki, id);
-      if (!f) throw new Error('Fyrirtækið fannst ekki.');
-      Object.assign(f, hreintFyrirtaeki(breytingar), { id });
+      if (!f || !maSjaEign(f.id)) throw new Error('Fyrirtækið fannst ekki.');
+      const hreint = hreintFyrirtaeki(breytingar);
+      /* Félagi breytir aldrei eigandanum, sama og í gagnagrunninum */
+      if (erFelagiPrufa()) { delete hreint.saman; delete hreint.eigandi_id; }
+      if (hreint.eigandi_id && hreint.eigandi_id !== f.eigandi_id) verjaEiganda(hreint.eigandi_id);
+      if (hreint.eigandi_id && !('saman' in hreint)) hreint.saman = false;
+      Object.assign(f, hreint, { id });
       vista(); return { ...f };
     },
 
     async notendur() {
-      return g.notendur.map((n) => ({ ...n, fyrirtaeki: fyrNafn(n.fyrirtaeki_id) }));
+      return g.notendur
+        .filter((n) => n.hlutverk === 'admin' || maSjaOtengt(n.fyrirtaeki_id))
+        .map((n) => ({ ...n, fyrirtaeki: fyrNafn(n.fyrirtaeki_id) }));
     },
 
     async tengjaNotanda(id, fyrirtaeki_id) {
       const n = finna(g.notendur, id);
+      if (!n || (n.hlutverk !== 'admin' && !maSjaOtengt(n.fyrirtaeki_id))) throw new Error('Notandinn fannst ekki.');
+      verjaEign(fyrirtaeki_id, true);
       n.fyrirtaeki_id = fyrirtaeki_id; vista(); return n;
     },
 
@@ -2250,13 +2334,14 @@ function prufuBakendi() {
 
     async innri(verkefni_id) {
       if (verkefni_id) {
-        return g.innri[verkefni_id]
+        return (maSjaEign(verkefnisEign(verkefni_id)) && g.innri[verkefni_id])
           || { verkefni_id, klst: 0, reikningur: 'ekki_rukkad', reikningur_dags: null };
       }
-      return Object.values(g.innri);
+      return Object.values(g.innri).filter((i) => maSjaEign(verkefnisEign(i.verkefni_id)));
     },
 
     async skraTima(verkefni_id, klst, nota) {
+      verjaEign(verkefnisEign(verkefni_id));
       const ek = await this.eg();
       const t = {
         id: nyttId(), verkefni_id, notandi: ek.id, klst: Number(klst),
@@ -2269,6 +2354,7 @@ function prufuBakendi() {
     },
 
     async timaskraning(verkefni_id) {
+      if (!maSjaEign(verkefnisEign(verkefni_id))) return [];
       return g.timaskraning
         .filter((t) => t.verkefni_id === verkefni_id)
         .map((t) => ({ ...t, notandi_nafn: { nafn: (finna(g.notendur, t.notandi) || {}).nafn } }))
@@ -2278,12 +2364,14 @@ function prufuBakendi() {
     async eydaTima(id) {
       const t = finna(g.timaskraning, id);
       if (!t) return;
+      verjaEign(verkefnisEign(t.verkefni_id));
       g.timaskraning = g.timaskraning.filter((x) => x.id !== id);
       reiknaKlst(t.verkefni_id);
       vista();
     },
 
     async setjaReikning(verkefni_id, reikningur) {
+      verjaEign(verkefnisEign(verkefni_id));
       if (!g.innri[verkefni_id]) {
         g.innri[verkefni_id] = { verkefni_id, klst: 0, reikningur: 'ekki_rukkad', reikningur_dags: null };
       }
@@ -2299,6 +2387,7 @@ function prufuBakendi() {
     async snid() { return g.snid; },
 
     async nyttVerkefniAdmin({ fyrirtaeki_id, titill, lysing, skiladagur, verd_okkar, innan_samnings, snid_id }) {
+      verjaEign(fyrirtaeki_id);
       const ek = await this.eg();
       const v = {
         id: nyttId(), fyrirtaeki_id, titill, lysing: lysing || null,
@@ -2340,12 +2429,14 @@ function prufuBakendi() {
        ekki myndir. Nafn og stærð haldast, hlekkurinn deyr við endurhleðslu. */
 
     async vidhengi(task_id) {
+      if (!maSjaEign(taskEign(task_id))) return [];
       return g.vidhengi
         .filter((v) => v.task_id === task_id)
         .map((v) => ({ ...v, notandi: finna(g.notendur, v.hofundur), lifandi: BLOB.has(v.id) }));
     },
 
     async nyttVidhengi(task_id, fyrirtaeki_id, skra) {
+      verjaEign(taskEign(task_id));
       const ek = await this.eg();
       const v = {
         id: nyttId(), task_id, slod: null, nafn: skra.name, staerd: skra.size,
@@ -2368,6 +2459,7 @@ function prufuBakendi() {
        Skrárnar sjálfar lifa bara í minni, eins og viðhengin. */
 
     async undirverk(task_id) {
+      if (!maSjaEign(taskEign(task_id))) return [];
       return (g.undirverk || []).filter((u) => u.task_id === task_id)
         .sort((a, b) => (a.rod - b.rod) || (new Date(a.stofnad) - new Date(b.stofnad)))
         .map((u) => ({ ...u }));
@@ -2375,6 +2467,7 @@ function prufuBakendi() {
 
     async nyUndirverk(task_id, titlar) {
       const t = finna(g.taskar, task_id);
+      verjaEign(t ? t.fyrirtaeki_id : null);
       g.undirverk = g.undirverk || [];
       const minir = g.undirverk.filter((u) => u.task_id === task_id);
       const fra = minir.length ? Math.max(...minir.map((u) => Number(u.rod) || 0)) + 1 : 1;
@@ -2392,6 +2485,7 @@ function prufuBakendi() {
     async uppfaeraUndirverk(id, breytingar) {
       const u = finna(g.undirverk || [], id);
       if (!u) return null;
+      verjaEign(u.fyrirtaeki_id);
       const varLokid = u.lokid;
       Object.assign(u, breytingar);
       if (u.lokid && !varLokid) u.lokid_dags = new Date().toISOString();
@@ -2400,11 +2494,12 @@ function prufuBakendi() {
     },
 
     async fundir() {
-      return (g.fundir || []).map((f) => ({ ...f, fyrirtaeki: fyrNafn(f.fyrirtaeki_id) })).sort((a, b) => new Date(a.byrjar) - new Date(b.byrjar));
+      return (g.fundir || []).filter((f) => maSjaOtengt(f.fyrirtaeki_id)).map((f) => ({ ...f, fyrirtaeki: fyrNafn(f.fyrirtaeki_id) })).sort((a, b) => new Date(a.byrjar) - new Date(b.byrjar));
     },
     async nyrFundur(f) {
       krefjastAdmin();
       if (!String(f.titill || '').trim()) throw new Error('Titill vantar.');
+      verjaEign(f.fyrirtaeki_id, true);
       const nyr = { id: nyttId(), stadur: null, lysing: null, fyrirtaeki_id: null, allan_daginn: false, google_id: null, ...f, stofnad: new Date().toISOString() };
       g.fundir = [...(g.fundir || []), nyr]; vista();
       return { ...nyr, fyrirtaeki: fyrNafn(nyr.fyrirtaeki_id) };
@@ -2412,23 +2507,27 @@ function prufuBakendi() {
     async uppfaeraFund(id, breytingar) {
       krefjastAdmin();
       const f = finna(g.fundir || [], id); if (!f) return null;
+      verjaEign(f.fyrirtaeki_id, true);
+      if (breytingar && breytingar.fyrirtaeki_id !== undefined) verjaEign(breytingar.fyrirtaeki_id, true);
       Object.assign(f, breytingar); vista(); return { ...f, fyrirtaeki: fyrNafn(f.fyrirtaeki_id) };
     },
-    async eydaFundi(id) { krefjastAdmin(); g.fundir = (g.fundir || []).filter((f) => f.id !== id); vista(); },
+    async eydaFundi(id) { krefjastAdmin(); verjaEign((finna(g.fundir || [], id) || {}).fyrirtaeki_id, true); g.fundir = (g.fundir || []).filter((f) => f.id !== id); vista(); },
     async undirverkADagatali() {
-      return (g.undirverk || []).filter((u) => u.dags).map((u) => {
+      return (g.undirverk || []).filter((u) => u.dags && maSjaEign(u.fyrirtaeki_id)).map((u) => {
         const t = finna(g.taskar, u.task_id);
         return { ...u, fyrirtaeki: fyrNafn(u.fyrirtaeki_id), taskar: t ? { titill: t.titill, stada: t.stada } : null };
       });
     },
 
     async eydaUndirverk(u) {
+      verjaEign((finna(g.undirverk || [], u.id) || {}).fyrirtaeki_id);
       g.undirverk = (g.undirverk || []).filter((x) => x.id !== u.id);
       BLOB.delete(u.id);
       vista();
     },
 
     async skraAUndirverk(u, fyrirtaeki_id, skra) {
+      verjaEign((finna(g.undirverk || [], u.id) || {}).fyrirtaeki_id);
       BLOB.set(u.id, skra);
       return this.uppfaeraUndirverk(u.id, {
         skra_slod: 'prufa', skra_nafn: skra.name, skra_staerd: skra.size
@@ -2444,7 +2543,7 @@ function prufuBakendi() {
     /* ---------- Okkar eigin listi ---------- */
 
     async innriTaskar() {
-      return g.innri_taskar.map(skreytaInnri).sort(nyjast);
+      return g.innri_taskar.filter((t) => maSjaOtengt(t.fyrirtaeki_id)).map(skreytaInnri).sort(nyjast);
     },
 
     async nyrInnriTask(task) {
@@ -2455,12 +2554,15 @@ function prufuBakendi() {
         ...task, hofundur: ek.id,
         stofnad: new Date().toISOString(), uppfaert: new Date().toISOString()
       };
+      verjaEign(t.fyrirtaeki_id, true);
       g.innri_taskar.unshift(t); vista(); return skreytaInnri(t);
     },
 
     async uppfaeraInnriTask(id, breytingar) {
       const t = finna(g.innri_taskar, id);
       if (!t) return null;
+      verjaEign(t.fyrirtaeki_id, true);
+      if (breytingar && breytingar.fyrirtaeki_id !== undefined) verjaEign(breytingar.fyrirtaeki_id, true);
       Object.assign(t, breytingar, { uppfaert: new Date().toISOString() });
       if (breytingar.stada === 'lokid') t.lokid_dags = new Date().toISOString();
       if (breytingar.stada && breytingar.stada !== 'lokid') t.lokid_dags = null;
@@ -2468,12 +2570,15 @@ function prufuBakendi() {
     },
 
     async eydaInnriTask(id) {
+      verjaEign((finna(g.innri_taskar, id) || {}).fyrirtaeki_id, true);
       g.innri_taskar = g.innri_taskar.filter((x) => x.id !== id);
       vista();
     },
 
     /* ---------- Fyrirspurnir af vefnum ---------- */
 
+    /* Fyrirspurn af vefnum tengist engu fyrirtæki (bara nafn í texta), svo
+       gagnagrunnurinn felur hana ekki fyrir félaga. Sýnidæmið gerir það ekki heldur. */
     async fyrirspurnir() {
       return g.fyrirspurnir.map(skreytaFyrirspurn).sort(nyjast);
     },
@@ -2493,15 +2598,19 @@ function prufuBakendi() {
     /* ---------- Bókhald: samningar, aukaverkefni, taxtar ---------- */
 
     async bokhald(tafla) {
-      return (g[tafla] || []).map((r) => ({ ...r }));
+      return (g[tafla] || []).filter((r) => maSjaBokhald(tafla, r)).map((r) => ({ ...r }));
     },
 
     async vistaBokhald(tafla, rod) {
       g[tafla] = g[tafla] || [];
       if (rod.id) {
         const r = finna(g[tafla], rod.id);
+        if (r && !maSjaBokhald(tafla, r)) throw new Error('Þú hefur ekki aðgang að þessu.');
+        if (r && !maSjaBokhald(tafla, { ...r, ...rod })) throw new Error('Veldu fyrirtæki sem þú hefur aðgang að.');
         if (r) Object.assign(r, rod);
       } else {
+        if (tafla === 'taxtar' && erFelagiPrufa()) throw new Error('Þú hefur ekki aðgang að þessu.');
+        if (!maSjaBokhald(tafla, rod)) throw new Error('Veldu fyrirtæki sem þú hefur aðgang að.');
         rod = { ...rod, id: nyttId() };
         g[tafla].push(rod);
       }
@@ -2509,6 +2618,8 @@ function prufuBakendi() {
     },
 
     async eydaBokhald(tafla, id) {
+      const r = finna(g[tafla] || [], id);
+      if (r && !maSjaBokhald(tafla, r)) throw new Error('Þú hefur ekki aðgang að þessu.');
       g[tafla] = (g[tafla] || []).filter((x) => x.id !== id);
       vista();
     },
@@ -2518,7 +2629,7 @@ function prufuBakendi() {
 
     async setjaMerki(fyrirtaeki_id, skra) {
       const f = finna(g.fyrirtaeki, fyrirtaeki_id);
-      if (!f) throw new Error('Fyrirtækið fannst ekki.');
+      if (!f || !maSja(f.id)) throw new Error('Fyrirtækið fannst ekki.');
       if (!MERKI_GERDIR[skra && skra.type]) throw new Error('Merkið þarf að vera png, jpg eða webp mynd.');
 
       const slod = await new Promise((skila, hafna) => {
@@ -2535,6 +2646,7 @@ function prufuBakendi() {
 
     async hendaMerki(fyrirtaeki_id) {
       const f = finna(g.fyrirtaeki, fyrirtaeki_id);
+      if (f && !maSja(f.id)) throw new Error('Fyrirtækið fannst ekki.');
       if (f) { f.merki_url = null; vista(); }
       return f;
     },
@@ -2557,6 +2669,7 @@ function prufuBakendi() {
       const slod = m.slod ? String(m.slod).trim() : null;
       if (!['instagram', 'facebook', 'tiktok'].includes(midill)) throw new Error('Veldu miðil.');
       if (!nafn || nafn.length > 120) throw new Error('Nafnið þarf að vera 1 til 120 stafir.');
+      verjaEign(m.fyrirtaeki_id);
       if (slod && (!/^https:\/\/\S+$/.test(slod) || slod.length > 500)) throw new Error('Slóðin þarf að byrja á https:// og vera án bila.');
       if (g.tf.midlar.some((x) => x.fyrirtaeki_id === m.fyrirtaeki_id && x.midill === midill && x.nafn === nafn)) {
         throw new Error('Þessi miðill er þegar skráður hjá fyrirtækinu.');
@@ -2575,7 +2688,7 @@ function prufuBakendi() {
     async uppfaeraMidil(id, breytingar) {
       krefjastAdmin();
       const m = finna(g.tf.midlar, id);
-      if (!m) throw new Error('Miðillinn fannst ekki.');
+      if (!m || !maSjaEign(m.fyrirtaeki_id)) throw new Error('Miðillinn fannst ekki.');
       const leyft = ['midill', 'nafn', 'ytra_id', 'slod', 'virkt'];
       for (const k of leyft) if (breytingar[k] !== undefined) m[k] = breytingar[k];
       vista(); return { ...m };
@@ -2583,6 +2696,7 @@ function prufuBakendi() {
 
     async eydaMidli(id) {
       krefjastAdmin();
+      verjaEign((finna(g.tf.midlar, id) || {}).fyrirtaeki_id);
       g.tf.midlar = g.tf.midlar.filter((m) => m.id !== id);
       for (const k of Object.keys(g.tf.handvirkt)) if (k.split('|')[0] === id) delete g.tf.handvirkt[k];
       vista();
@@ -2613,7 +2727,8 @@ function prufuBakendi() {
       let skrifad = 0;
       for (const r of rows || []) {
         const lina = hreinMaeling(r);
-        if (!lina || !finna(g.tf.midlar, lina.midill_id)) continue;
+        const midill = lina && finna(g.tf.midlar, lina.midill_id);
+        if (!midill || !maSjaEign(midill.fyrirtaeki_id)) continue;
         const k = lina.midill_id + '|' + lina.dags;
         g.tf.handvirkt[k] = { ...(g.tf.handvirkt[k] || {}), ...lina, uppfaert: new Date().toISOString() };
         skrifad++;
@@ -2655,7 +2770,7 @@ function prufuBakendi() {
     async uppfaeraSkyrslu(id, breytingar) {
       krefjastAdmin();
       const s = finna(g.tf.skyrslur, id);
-      if (!s) throw new Error('Skýrslan fannst ekki.');
+      if (!s || !maSjaEign(s.fyrirtaeki_id)) throw new Error('Skýrslan fannst ekki.');
       if (s.stada === 'send') throw new Error('Skýrslan er þegar send og breytist ekki.');
       if (breytingar.samantekt !== undefined) {
         s.samantekt = String(breytingar.samantekt || '').slice(0, 4000) || null;
@@ -2675,17 +2790,19 @@ function prufuBakendi() {
     },
     async nyttMyndband(m) {
       krefjastAdmin(); prufuMyndbond();
+      verjaEign(m.fyrirtaeki_id);
       const nytt = { id: 'mb' + Date.now(), fyrirtaeki_id: m.fyrirtaeki_id, ...hreintMyndband(m), stofnad: new Date().toISOString(), tolur: [] };
       g.tf.myndbond.push(nytt); vista(); return JSON.parse(JSON.stringify(nytt));
     },
     async uppfaeraMyndband(id, m) {
       krefjastAdmin(); prufuMyndbond();
       const x = finna(g.tf.myndbond, id);
-      if (!x) throw new Error('Myndbandið fannst ekki.');
+      if (!x || !maSjaEign(x.fyrirtaeki_id)) throw new Error('Myndbandið fannst ekki.');
       Object.assign(x, hreintMyndband(m)); vista(); return JSON.parse(JSON.stringify(x));
     },
     async eydaMyndbandi(id) {
       krefjastAdmin(); prufuMyndbond();
+      verjaEign((finna(g.tf.myndbond, id) || {}).fyrirtaeki_id);
       g.tf.myndbond = g.tf.myndbond.filter((m) => m.id !== id); vista();
     },
     async vistaMyndbandstolur(rows) {
@@ -2694,7 +2811,7 @@ function prufuBakendi() {
       for (const r of rows || []) {
         const lina = hreinMyndbandstala(r);
         const m = lina && finna(g.tf.myndbond, lina.myndband_id);
-        if (!m) continue;
+        if (!m || !maSjaEign(m.fyrirtaeki_id)) continue;
         m.tolur = (m.tolur || []).filter((t) => t.manudur !== lina.manudur).concat([{ ...lina, fyrirtaeki_id: m.fyrirtaeki_id, uppfaert: new Date().toISOString() }]);
         n++;
       }
@@ -2703,7 +2820,7 @@ function prufuBakendi() {
     async eydaMyndbandstolu(myndband_id, manudur) {
       krefjastAdmin(); prufuMyndbond();
       const m = finna(g.tf.myndbond, myndband_id);
-      if (m) { m.tolur = (m.tolur || []).filter((t) => t.manudur !== manudur); vista(); }
+      if (m && maSjaEign(m.fyrirtaeki_id)) { m.tolur = (m.tolur || []).filter((t) => t.manudur !== manudur); vista(); }
     },
 
     /* ---------- Pósthólfið í prufu: sýnidæmi, ekkert fer út ---------- */
@@ -2712,16 +2829,18 @@ function prufuBakendi() {
       for (const s of g.postholf.svor) {
         if (s.stada === 'bidur' && Date.now() - new Date(s.stofnad).getTime() > 4000) { s.stada = 'send'; s.sent_dags = new Date().toISOString(); }
       }
-      return JSON.parse(JSON.stringify(g.postholf.thraedir)).map((t) => ({ ...t, fyr: t.fyrirtaeki_id ? { nafn: (finna(g.fyrirtaeki, t.fyrirtaeki_id) || {}).nafn } : null }))
+      return JSON.parse(JSON.stringify(g.postholf.thraedir.filter((t) => maSjaOtengt(t.fyrirtaeki_id)))).map((t) => ({ ...t, fyr: t.fyrirtaeki_id ? { nafn: (finna(g.fyrirtaeki, t.fyrirtaeki_id) || {}).nafn } : null }))
         .sort((a, b) => b.sidast.localeCompare(a.sidast));
     },
     async postholfThradur(id) {
       krefjastAdmin(); prufuPostholf();
+      verjaThrad(id);
       return { skilabod: JSON.parse(JSON.stringify(g.postholf.skilabod.filter((m) => m.thradur_id === id))).sort((a, b) => a.dags.localeCompare(b.dags)),
                svor: JSON.parse(JSON.stringify(g.postholf.svor.filter((s) => s.thradur_id === id))) };
     },
     async merkjaPostLesinn(id) {
       krefjastAdmin(); prufuPostholf();
+      verjaThrad(id);
       const t = finna(g.postholf.thraedir, id); if (t) { t.lesid_kerfi = new Date().toISOString(); vista(); }
     },
     async undirskrift() { krefjastAdmin(); return g.undirskrift || null; },
@@ -2729,6 +2848,7 @@ function prufuBakendi() {
     async dagatal() {
       krefjastAdmin();
       const d = (dagar, kl, min = 0) => { const x = new Date(); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() + dagar); x.setHours(kl, min); return x; };
+      /* Dagatalið (Google) tengist engu fyrirtæki og félagi sér það allt, líka í gagnagrunninum */
       const fyr = (g.fyrirtaeki || []).map((f) => f.nafn);
       const listi = [
         [0, 10, 60, 'Vikufundur', 'https://meet.google.com/abc-defg-hij'], [1, 13, 45, 'Tökudagur: ' + (fyr[0] || 'viðskiptavinur'), null, 'Reykjavík'],
@@ -2782,6 +2902,7 @@ function prufuBakendi() {
     async svaraPosti(thradur_id, texti) {
       krefjastAdmin(); prufuPostholf();
       if (!String(texti || '').trim()) throw new Error('Skrifaðu eitthvað fyrst.');
+      verjaThrad(thradur_id);
       const s = { id: 'sv' + Date.now(), thradur_id, texti: String(texti).slice(0, 10000), stada: 'bidur', villa: null, stofnad: new Date().toISOString(), sent_dags: null };
       g.postholf.svor.push(s); vista(); return { ...s };
     },
@@ -2789,18 +2910,20 @@ function prufuBakendi() {
     async sendaTolfraedi(rod) {
       if (!erAdminPrufa()) throw new Error('Bara stjórnendur senda tölfræði');
       if (!rod.netfong || !rod.netfong.length) throw new Error('Veldu 1 til 10 viðtakendur');
+      verjaEign(rod.fyrirtaeki_id);
       g.tf.sendingar = (g.tf.sendingar || []).concat([{ ...rod, id: 'ts' + Date.now(), stada: 'send', stofnad: new Date().toISOString() }]).slice(-12);
       vista(); return { id: 'ts' + Date.now(), stada: 'send' };
     },
 
     async tolfraediSendingar(fyrirtaeki_id) {
+      if (!maSja(fyrirtaeki_id)) return [];
       return (g.tf.sendingar || []).filter((s) => s.fyrirtaeki_id === fyrirtaeki_id).slice().reverse()
         .map(({ id, efni, netfong, stada, stofnad }) => ({ id, efni, netfong, stada, stofnad, villa: null }));
     },
 
     async tolfraediSending(id) {
       const s = (g.tf.sendingar || []).find((x) => x.id === id);
-      if (!s) throw new Error('Skýrslan fannst ekki.');
+      if (!s || !maSja(s.fyrirtaeki_id)) throw new Error('Skýrslan fannst ekki.');
       return { ...s };
     },
 
@@ -2853,25 +2976,28 @@ function prufuBakendi() {
     async bjodaNotanda(bod) {
       krefjastAdmin();
       const hreint = hreintBod(bod);
-      if (hreint.fyrirtaeki_id && !finna(g.fyrirtaeki, hreint.fyrirtaeki_id)) throw new Error('Fyrirtækið fannst ekki.');
+      /* Sama og bjoda-notanda: félagi býður bara viðskiptavinum */
+      if (hreint.hlutverk === 'admin' && erFelagiPrufa()) throw new Error('Bara aðalstjórnandi getur boðið stjórnendum.');
+      if (hreint.fyrirtaeki_id && (!finna(g.fyrirtaeki, hreint.fyrirtaeki_id) || !maSjaEign(hreint.fyrirtaeki_id))) throw new Error('Fyrirtækið fannst ekki.');
       return { ok: true, synidaemi: true, texti: 'Sýnidæmi: ekkert boð fór út.', svar: 'Sýnidæmi: ekkert boð fór út.' };
     },
 
     async bod() {
       krefjastAdmin();
       const nu = Date.now();
-      return (g.bod || []).filter((b) => !b.notad)
+      return (g.bod || []).filter((b) => !b.notad && maSjaOtengt(b.fyrirtaeki_id))
         .map((b) => ({ ...b, fyrirtaeki: b.fyrirtaeki_id ? fyrNafn(b.fyrirtaeki_id) : null, runnid_ut: new Date(b.utrunnid).getTime() < nu }))
         .sort(nyjast);
     },
 
-    async eydaBodi(id) { krefjastAdmin(); g.bod = (g.bod || []).filter((b) => b.id !== id); vista(); },
+    async eydaBodi(id) { krefjastAdmin(); verjaEign((finna(g.bod || [], id) || {}).fyrirtaeki_id, true); g.bod = (g.bod || []).filter((b) => b.id !== id); vista(); },
 
     /* Sýnir hvaða verk yrðu til úr þræðinum, en býr ekkert til */
     async verkUrThraedi(thradur_id, fyrirtaeki_id) {
       krefjastAdmin(); prufuPostholf();
       if (!thradur_id) throw new Error('Þráðinn vantar.');
-      if (!fyrirtaeki_id || !finna(g.fyrirtaeki, fyrirtaeki_id)) throw new Error('Veldu fyrirtæki fyrst.');
+      if (!fyrirtaeki_id || !finna(g.fyrirtaeki, fyrirtaeki_id) || !maSjaEign(fyrirtaeki_id)) throw new Error('Veldu fyrirtæki fyrst.');
+      verjaThrad(thradur_id);
       const t = finna(g.postholf.thraedir, thradur_id);
       const sidast = g.postholf.skilabod.filter((m) => m.thradur_id === thradur_id && !m.fra_okkur).pop();
       const linur = String((sidast && sidast.texti) || '').split('\n')
@@ -2899,6 +3025,7 @@ function prufuBakendi() {
       krefjastAdmin();
       const s = hlutur(sia);
       return (g.reikningsdrog || [])
+        .filter((r) => maSjaEign(r.fyrirtaeki_id))
         .filter((r) => (!s.manudur || String(r.manudur || '').slice(0, 7) === s.manudur)
                     && (!s.uppruni || r.uppruni === s.uppruni)
                     && (!s.uppruni_id || r.uppruni_id === s.uppruni_id))
@@ -2926,6 +3053,7 @@ function prufuBakendi() {
     async greinaSkjaskot(fyrirtaeki_id, myndir) {
       krefjastAdmin();
       if (!Array.isArray(myndir) || !myndir.length) throw new Error('Settu inn að minnsta kosti eitt skjáskot.');
+      verjaEign(fyrirtaeki_id);
       await new Promise((r) => setTimeout(r, 900));
       return {
         ok: true, synidaemi: true, veita: 'claude', timabil: '22. til 23. nóvember',
@@ -3007,7 +3135,7 @@ function prufuBakendi() {
       manudur: uppruni === 'samningur' ? m : null
     });
     const ut = [];
-    for (const v of g.verkefni) {
+    for (const v of g.verkefni.filter((x) => maSjaEign(x.fyrirtaeki_id))) {
       const i = g.innri[v.id] || {};
       if (v.stada === 'lokid' && !v.innan_samnings && v.verd_okkar !== null && v.verd_okkar !== undefined
           && (i.reikningur || 'ekki_rukkad') === 'ekki_rukkad' && !hefurDrog('verkefni', v.id)) {
@@ -3015,13 +3143,13 @@ function prufuBakendi() {
       }
     }
     const manNafn = MAN_NOFN[Number(m.slice(5, 7)) - 1];
-    for (const s of g.samningar || []) {
+    for (const s of (g.samningar || []).filter((r) => maSjaEign(r.fyrirtaeki_id))) {
       const hefst = String(s.hefst || '').slice(0, 7), lykur = s.lykur ? String(s.lykur).slice(0, 7) : null;
       if (hefst && hefst <= m && (!lykur || lykur >= m) && !hefurDrog('samningur', s.id, m)) {
         ut.push(lina('samningur', s, (s.thjonusta || 'Þjónusta') + ' ' + manNafn, s.upphaed, s.vsklaust, fyrirtaekiAf(s)));
       }
     }
-    for (const a of g.aukaverkefni || []) {
+    for (const a of (g.aukaverkefni || []).filter((r) => maSjaEign(r.fyrirtaeki_id))) {
       if (a.stada === 'stadfest' && !a.greitt && !hefurDrog('aukaverkefni', a.id)) {
         ut.push(lina('aukaverkefni', a, a.heiti, a.upphaed, a.vsklaust, fyrirtaekiAf(a)));
       }
@@ -3083,7 +3211,41 @@ function prufuBakendi() {
   function erAdminPrufa() { const n = innskradurPrufa(); return !!n && n.hlutverk === 'admin'; }
   function maSja(fyrirtaeki_id) {
     const n = innskradurPrufa();
-    return !!n && (n.hlutverk === 'admin' || n.fyrirtaeki_id === fyrirtaeki_id);
+    return !!n && (n.hlutverk === 'admin' ? maSjaEign(fyrirtaeki_id) : n.fyrirtaeki_id === fyrirtaeki_id);
+  }
+
+  /* Félagar. Sá sem er merktur felagi sér bara viðskiptavini sem eru Saman
+     og sína eigin, og ekkert sem tengist hinum: verkefni, verk, samninga,
+     aukaverkefni, tölfræði, skýrslur, fundi, póst, boð og notendur. Sama og
+     veggirnir í gagnagrunninum. Allir aðrir sjá allt eins og áður. */
+  function erFelagiPrufa() { const n = innskradurPrufa(); return !!n && n.hlutverk === 'admin' && n.felagi === true; }
+  function maSjaEign(fyrirtaeki_id) {
+    if (!erFelagiPrufa()) return true;
+    const f = fyrirtaeki_id ? finna(g.fyrirtaeki, fyrirtaeki_id) : null;
+    return !!f && (f.saman === true || f.eigandi_id === g.innskradur);
+  }
+  /* Það sem má vera án fyrirtækis (innri verk, fundir, póstur, boð) sést ótengt */
+  function maSjaOtengt(fyrirtaeki_id) { return !fyrirtaeki_id || maSjaEign(fyrirtaeki_id); }
+  function verjaEign(fyrirtaeki_id, otengtLeyft) {
+    if (!(otengtLeyft ? maSjaOtengt(fyrirtaeki_id) : maSjaEign(fyrirtaeki_id))) throw new Error('Þú hefur ekki aðgang að þessu.');
+  }
+  function taskEign(task_id) { const t = finna(g.taskar, task_id); return t ? t.fyrirtaeki_id : null; }
+  function verkefnisEign(verkefni_id) { const v = finna(g.verkefni, verkefni_id); return v ? v.fyrirtaeki_id : null; }
+  /* Samningar og aukaverkefni án fyrirtækis eru Ómerkt og bara aðalstjórnandinn sér þau.
+     Taxtar tengjast engu fyrirtæki, svo félagi sér enga. */
+  function maSjaBokhald(tafla, r) {
+    if (!erFelagiPrufa()) return true;
+    if (tafla === 'taxtar') return false;
+    return maSjaEign(r && r.fyrirtaeki_id);
+  }
+  function verjaThrad(thradur_id) {
+    const t = g.postholf && finna(g.postholf.thraedir, thradur_id);
+    if (t && !maSjaOtengt(t.fyrirtaeki_id)) throw new Error('Þú hefur ekki aðgang að þessu.');
+  }
+  /* Eigandi fyrirtækis er alltaf stjórnandi */
+  function verjaEiganda(id) {
+    const n = finna(g.notendur, id);
+    if (!n || n.hlutverk !== 'admin') throw new Error('Eigandi verður að vera stjórnandi');
   }
   function krefjastAdmin() { if (!erAdminPrufa()) throw new Error('Þú hefur ekki aðgang að þessu.'); }
 }
