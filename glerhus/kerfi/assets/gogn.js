@@ -467,15 +467,16 @@ async function supabaseBakendi() {
      vísbendingarnar er þeim sleppt strax við næstu síðu, svo hver listi
      fari ekki tvisvar. Ef tengingin verður tvíræð án vísbendinga (PGRST201)
      er minnið hreinsað og þær notaðar aftur frá næstu síðu. */
-  const VISBENDING_MINNI = 'glerhus-tveir-visbendingar';
-  let visbendingar = true;
-  try { visbendingar = localStorage.getItem(VISBENDING_MINNI) !== 'nei'; } catch (e) { /* lokað */ }
+  /* 18. des 2026: gagnagrunnurinn er bara með samsetta lykla (stofa_id, dálkur),
+     svo vísbendingar finnast aldrei (PGRST200). Byrjað án þeirra; þær eru bara
+     notaðar ef tenging verður tvíræð (PGRST201), og þá munað sem 'ja'. Nýr lykill
+     svo eldra minni ('nei' eða ekkert) ræsi ekki vísbendingar aftur. */
+  const VISBENDING_MINNI = 'glerhus-tveir-visbendingar-2';
+  let visbendingar = false;
+  try { visbendingar = localStorage.getItem(VISBENDING_MINNI) === 'ja'; } catch (e) { /* lokað */ }
   function munaVisbendingar(nota) {
     visbendingar = nota;
-    try {
-      if (nota) localStorage.removeItem(VISBENDING_MINNI);
-      else localStorage.setItem(VISBENDING_MINNI, 'nei');
-    } catch (e) { /* lokað */ }
+    try { localStorage.setItem(VISBENDING_MINNI, nota ? 'ja' : 'nei'); } catch (e) { /* lokað */ }
   }
   const VISBENDING = /!(fyrirtaeki_id|verkefni_id|task_id|snid_id|myndband_id|stofa_id)(?=\()/;
   const VISBENDINGAR = new RegExp(VISBENDING.source, 'g');
