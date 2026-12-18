@@ -237,6 +237,7 @@
     mest: { is: 'Tekur mestan tíma hjá þér', en: 'Takes you the most time' },
     pepH: { is: 'Við erum hér til að létta þér lífið', en: 'We are here to make your life better' },
     pepP: { is: 'Tæknin er til staðar svo þú hafir tíma fyrir það sem skiptir máli. Þú þarft ekki að kunna neitt fyrir fram og þú þarft ekki að finna út úr þessu á eigin spýtur. Við tökum eitt skref í einu, með þér.', en: 'Technology is there to give you time for what matters. You don’t need to know anything about it first, and you don’t have to figure it out on your own. We take it one step at a time, with you.' },
+    einnAEinn: { is: 'Og þú hefur alltaf beint samband við okkur, maður á mann.', en: 'And you can always reach us directly, one on one.' },
     skrefH: { is: 'Svona gengur þetta fyrir sig', en: 'How it works' },
     skref: [
       [{ is: 'Þú færð tilboð', en: 'You get a quote' }, { is: 'Við förum yfir svörin þín og sendum þér tilboð í það sem skiptir þig mestu.', en: 'We go through your answers and send you a quote for what matters most to you.' }],
@@ -638,7 +639,8 @@
       h('section', { 'class': 'ef-pepp', 'aria-labelledby': 'ef-pepp-h' }, [
         h('span', { 'class': 'ef-pepp__merki', 'aria-hidden': 'true' }),
         h('h2', { id: 'ef-pepp-h', texti: T(ORD.pepH) }),
-        h('p', { texti: T(ORD.pepP) })
+        h('p', { texti: T(ORD.pepP) }),
+        h('p', { 'class': 'ef-pepp__1v1' }, [h('span', { 'class': 'ef-pepp__folk', 'aria-hidden': 'true' }), h('span', { texti: T(ORD.einnAEinn) })])
       ]),
       h('section', { 'class': 'ef-skrefin', 'aria-labelledby': 'ef-skref-h' }, [
         h('h2', { id: 'ef-skref-h', texti: T(ORD.skrefH) }),

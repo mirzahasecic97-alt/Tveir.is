@@ -14,6 +14,13 @@
    ========================================================================== */
 .ef-hetja { display: grid; gap: clamp(36px, 5vw, 64px); align-items: center; }
 @media (min-width: 900px) { .ef-hetja { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); } }
+.ef-fyrir {
+  display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 10px 18px 10px 12px; border-radius: var(--r-pill);
+  background: var(--ink); color: #fff; font: 600 clamp(15px, 14px + .3vw, 17px)/1.2 var(--f-body); letter-spacing: .01em;
+  box-shadow: 0 10px 26px -12px rgba(28, 48, 80, .6);
+}
+.ef-fyrir__merki { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #ffd9a8; }
+.ef-fyrir__merki::before { content: "\2665"; color: #c2410c; font-size: 13px; line-height: 1; }
 .ef-hetja h1 { font-size: clamp(31px, 20px + 2.7vw, 52px); line-height: 1.06; margin-top: 18px; text-wrap: balance; letter-spacing: -.02em; }
 .ef-hetja h1 em { display: block; margin-top: .12em; }
 .ef-hetja .lead { margin-top: 20px; max-width: 560px; }
@@ -82,8 +89,20 @@
 .ef-pepp__merki { display: block; width: 40px; height: 40px; border-radius: 50%; margin-bottom: 16px; background: radial-gradient(circle at 35% 35%, #ffd79a, #f2a55a); box-shadow: 0 0 0 8px rgba(242, 179, 94, .16); }
 .ef-pepp h2 { font-size: var(--fs-h2-sm); line-height: 1.12; text-wrap: balance; max-width: 640px; }
 .ef-pepp p { margin-top: 12px; font-size: clamp(16px, 15px + .3vw, 18px); line-height: 1.65; color: var(--ink); max-width: 680px; }
-.ef-pepp--stor { margin-top: clamp(44px, 6vw, 72px); }
-.ef-pepp--stor h2 { font-size: var(--fs-h2); }
+.ef-pepp--stor {
+  margin-top: clamp(40px, 5.5vw, 64px); padding: clamp(28px, 4.4vw, 52px); border: 0; color: #fff;
+  background: radial-gradient(90% 120% at 100% 0%, rgba(242, 179, 94, .28), transparent 55%), radial-gradient(80% 100% at 0% 100%, rgba(91, 147, 240, .35), transparent 60%), linear-gradient(140deg, #1c3050, #284676);
+  box-shadow: 0 30px 60px -30px rgba(28, 48, 80, .55);
+}
+.ef-pepp--stor h2 { font-size: clamp(30px, 22px + 2.2vw, 46px); color: #fff; max-width: 720px; }
+.ef-pepp--stor p { color: #e3edfc; font-size: clamp(16.5px, 15.5px + .35vw, 19px); }
+.ef-pepp__1v1 { display: flex; align-items: center; gap: 12px; margin-top: 18px !important; padding: 12px 16px; border-radius: 18px; background: rgba(28, 48, 80, .05); border: 1px solid rgba(28, 48, 80, .08); font-weight: 600; max-width: 560px; }
+.ef-pepp--stor .ef-pepp__1v1 { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .22); color: #fff; }
+.ef-pepp__folk { position: relative; flex: none; width: 40px; height: 26px; }
+.ef-pepp__folk::before, .ef-pepp__folk::after { content: ""; position: absolute; top: 0; width: 26px; height: 26px; border-radius: 50%; border: 2px solid currentColor; background: radial-gradient(circle at 50% 38%, currentColor 0 4px, transparent 4.5px), radial-gradient(ellipse 9px 6px at 50% 100%, currentColor 0 100%, transparent 101%); opacity: .9; }
+.ef-pepp__folk::before { left: 0; }
+.ef-pepp__folk::after { left: 14px; background-color: var(--ink); }
+.ef-pepp:not(.ef-pepp--stor) .ef-pepp__folk::after { background-color: #fff; }
 
 .ef-skrefin { margin-top: clamp(30px, 4.4vw, 52px); }
 .ef-skrefin h2 { font-size: var(--fs-h2-sm); }
