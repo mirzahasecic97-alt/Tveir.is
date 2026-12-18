@@ -14,7 +14,7 @@
    ========================================================================== */
 .ef-hetja { display: grid; gap: clamp(36px, 5vw, 64px); align-items: center; }
 @media (min-width: 900px) { .ef-hetja { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); } }
-.ef-hetja h1 { font-size: var(--fs-h1-hero); line-height: 1.04; margin-top: 18px; text-wrap: balance; letter-spacing: -.02em; }
+.ef-hetja h1 { font-size: clamp(31px, 20px + 2.7vw, 52px); line-height: 1.06; margin-top: 18px; text-wrap: balance; letter-spacing: -.02em; }
 .ef-hetja h1 em { display: block; margin-top: .12em; }
 .ef-hetja .lead { margin-top: 20px; max-width: 560px; }
 .ef-hetja .hero-ctas { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; }
