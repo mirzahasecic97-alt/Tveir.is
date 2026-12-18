@@ -112,44 +112,48 @@ async function start() {
       if (!erFelagasida(ek) || !harEigendur(fyrirtaekin)) return null;
       const stjornendur = (hlad[4] || []).filter((n) => n.hlutverk === 'admin');
       const fyrKort = new Map(fyrirtaekin.map((f) => [f.id, f]));
-      /* Reiðufé (reidufe) er utan launa og utan hlutar félagsins */
       const hopur = (r) => {
-        if (r.reidufe) return 'reidufe';
         const f = r.fyrirtaeki_id ? fyrKort.get(r.fyrirtaeki_id) : null;
         if (!f) return 'omerkt';
         if (f.saman === true) return 'saman';
         return f.eigandi_id || 'omerkt';
       };
-      const flokkur = (k) => reiknivel(sam.filter((r) => hopur(r) === k), auka.filter((r) => hopur(r) === k));
-      const reidufe = flokkur('reidufe');
-      const saman = flokkur('saman');
-      const eigid = flokkur(ek.id);
+      /* Reiðufé (reidufe) eru laun í reiðufé eftir sömu eignarreglu: eigandinn
+         fær sitt, Saman skiptist jafnt. Ekkert fer til félagsins af reiðufé. */
+      const flokkur = (k, rf) => reiknivel(
+        sam.filter((r) => hopur(r) === k && !!r.reidufe === rf),
+        auka.filter((r) => hopur(r) === k && !!r.reidufe === rf));
+      const saman = flokkur('saman', false), samanR = flokkur('saman', true);
+      const eigid = flokkur(ek.id, false), eigidR = flokkur(ek.id, true);
       const annar = ek.felagi ? null : (stjornendur.find((n) => n.id !== ek.id) || null);
-      const annarsEigid = annar ? flokkur(annar.id) : null;
-      /* Ómerkt: allt sem er hvorki Saman né á einhvern stjórnanda */
-      const omerkt = ek.felagi ? null : reiknivel(
-        sam.filter((r) => { const k = hopur(r); return k !== 'saman' && k !== 'reidufe' && !stjornendur.some((n) => n.id === k); }),
-        auka.filter((r) => { const k = hopur(r); return k !== 'saman' && k !== 'reidufe' && !stjornendur.some((n) => n.id === k); }));
+      const annarsEigid = annar ? flokkur(annar.id, false) : null;
+      const annarsEigidR = annar ? flokkur(annar.id, true) : null;
+      /* Ómerkt: allt sem er hvorki Saman né á einhvern stjórnanda (líka reiðufé) */
+      const omerktRod = (r) => { const k = hopur(r); return k !== 'saman' && !stjornendur.some((n) => n.id === k); };
+      const omerkt = ek.felagi ? null : reiknivel(sam.filter(omerktRod), auka.filter(omerktRod));
       const an = (v, m) => (v ? pAn(pPlus(v.fastI(m), v.aukaI(m))) : 0);
       const fjoldi = Math.max(stjornendur.length, 1);
       const LAUN = 1 - HLUTUR_FELAGSINS;
-      /* Einn mánuður í heilum krónum: laun, félagið og ómerkt leggjast saman */
+      /* Einn mánuður í heilum krónum: laun, félagið, ómerkt og laun í reiðufé leggjast saman */
       const manudur = (m) => {
-        const S = an(saman, m), Eg = an(eigid, m), Ha = an(annarsEigid, m), U = an(omerkt, m), R = an(reidufe, m);
+        const S = an(saman, m), Eg = an(eigid, m), Ha = an(annarsEigid, m), U = an(omerkt, m);
+        const SR = an(samanR, m), EgR = an(eigidR, m), HaR = an(annarsEigidR, m);
         const hlutar = [LAUN * Eg + LAUN * S / fjoldi];
         if (annar) hlutar.push(LAUN * Ha + LAUN * S / fjoldi);
         if (!ek.felagi) hlutar.push(HLUTUR_FELAGSINS * (S + Eg + Ha), U);
-        hlutar.push(R);
+        const iR = hlutar.length;
+        hlutar.push(EgR + SR / fjoldi);
+        if (annar) hlutar.push(HaR + SR / fjoldi);
         const h = heilarKronur(hlutar);
         return {
           eg: h[0], hann: annar ? h[1] : 0,
           felag: ek.felagi ? 0 : h[annar ? 2 : 1], omerkt: ek.felagi ? 0 : h[annar ? 3 : 2],
-          reidufe: h[h.length - 1],
+          reidEg: h[iR], reidHann: annar ? h[iR + 1] : 0,
           heild: h.reduce((t, x) => t + x, 0),
           eigidEg: Math.round(Eg), saman: Math.round(S)
         };
       };
-      const arid = () => { let t = 0; for (let i = 0; i < 12; i++) { const m = mk(NU_AR, i); if (m <= NU_MAN) t += manudur(m).eg; } return t; };
+      const arid = (k) => { let t = 0; for (let i = 0; i < 12; i++) { const m = mk(NU_AR, i); if (m <= NU_MAN) t += manudur(m)[k || 'eg']; } return t; };
       const erReidufe = sam.some((r) => r.reidufe) || auka.some((r) => r.reidufe);
       return { annar, manudur, arid, LAUN, fjoldi, erReidufe };
     })();
@@ -201,14 +205,16 @@ async function start() {
               + ' af sameiginlegum (' + kronur(n0.saman) + ')'),
             skipting.annar ? talaKr('', fornafn(skipting.annar) + ': laun', n0.hann, 'greiðist í ' + manHeiti(NAESTI)) : null,
             ek.felagi ? null : talaKr('', 'Félagið fær (' + pr(HLUTUR_FELAGSINS) + ')', n0.felag, 'af öllum merktum tekjum'),
-            skipting.erReidufe ? talaKr('', 'Reiðufé, utan launa', n0.reidufe,
-              'greitt í reiðufé, ekki í launum né hlut félagsins') : null,
+            skipting.erReidufe ? talaKr('', 'Þín laun í reiðufé', n0.reidEg,
+              'Greitt beint, ekki í gegnum banka, ekkert til félagsins'
+              + (skipting.annar ? '. ' + fornafn(skipting.annar) + ': ' + kronur(n0.reidHann) : '')) : null,
             ek.felagi ? null : talaKr('', 'Heildin saman', n0.heild,
               'allt sem greiðist í ' + manHeiti(NAESTI) + (n0.omerkt ? ', þar af ómerkt ' + kronur(n0.omerkt) : '')),
-            talaKr('', 'Þín laun á árinu ' + NU_AR, skipting.arid(), 'komið inn hjá þér til þessa')
+            talaKr('', 'Þín laun á árinu ' + NU_AR, skipting.arid('eg'),
+              'komið inn hjá þér til þessa' + (skipting.erReidufe ? ', auk ' + kronur(skipting.arid('reidEg')) + ' í reiðufé' : ''))
           ]),
           el('p', { class: 'skyring', style: 'margin-top:10px',
-            texti: 'Allar tölur í þessum hluta eru án VSK. ' + pr(HLUTUR_FELAGSINS) + ' af hverri sölu fer til félagsins og afgangurinn eru laun. Reiðufé er utan launa. Hver á hvern er merkt á Félagar.' })
+            texti: 'Allar tölur í þessum hluta eru án VSK. ' + pr(HLUTUR_FELAGSINS) + ' af hverri sölu fer til félagsins og afgangurinn eru laun. Reiðufé eru laun í reiðufé, ekkert til félagsins. Hver á hvern er merkt á Félagar.' })
         ]);
       })() : null,
 

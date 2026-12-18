@@ -23,6 +23,7 @@ Object.assign(ORD, {"Félagar": "Partners", "Félagar | Glerhúsið": "Partners 
 Object.assign(ORD, {"Hvað hver fær": "Who gets what", "Sjá allt á Félagar": "See everything on Partners", "Heildin saman": "Total together", "Sameiginlegir viðskiptavinir skiptast til helminga. Hver á hvern er merkt á Félagar.": "Shared clients are split in half. Who owns which client is marked on Partners.", "komið inn hjá þér til þessa": "paid to you so far"});
 Object.assign(ORD, {"Þín laun": "Your pay", "Félagið": "The company", "af öllum merktum tekjum": "of all assigned income", "Laun": "Pay", "Saman": "Shared", "Eigið": "Own"});
 Object.assign(ORD, {"Reiðufé": "Cash", "Greitt í reiðufé (utan launa)": "Paid in cash (not in pay)", "Reiðufé, utan launa": "Cash, not in pay", "greitt í reiðufé, ekki í launum né hlut félagsins": "paid in cash, not in pay or the company share", "Utan launa": "Not in pay", "Utan launa og hlutar félagsins": "Not in pay or the company share"});
+Object.assign(ORD, {"Þín laun í reiðufé": "Your cash pay", "Laun í reiðufé": "Cash pay", "Greitt beint, ekkert til félagsins": "Paid directly, nothing to the company"});
 const MAN = { 'janúar': 'January', 'febrúar': 'February', 'mars': 'March', 'apríl': 'April', 'maí': 'May', 'júní': 'June',
   'júlí': 'July', 'ágúst': 'August', 'september': 'September', 'október': 'October', 'nóvember': 'November', 'desember': 'December',
   'jan': 'Jan', 'feb': 'Feb', 'mar': 'Mar', 'apr': 'Apr', 'jún': 'Jun', 'júl': 'Jul', 'ágú': 'Aug', 'sep': 'Sep', 'okt': 'Oct', 'nóv': 'Nov', 'des': 'Dec' };
