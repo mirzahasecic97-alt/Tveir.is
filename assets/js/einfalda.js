@@ -49,8 +49,8 @@
       ['aldrei', 'Aldrei', ''], ['sma', 'Prófað smá', ''], ['oft', 'Já, ég nota hana reglulega', '']
     ] },
     { id: 'markmid', texti: 'Hvað myndir þú gera við tímann sem losnar?', gerd: 'einn', valkostir: [
-      ['fjolskylda', 'Vera meira með fólkinu mínu', ''], ['kunnar', 'Sinna kúnnunum betur', ''],
-      ['vaxa', 'Láta reksturinn vaxa', ''], ['anda', 'Bara anda aðeins', '']
+      ['fjolskylda', 'Vera meira með fjölskyldunni', ''], ['heima', 'Geta unnið meira heima', ''],
+      ['annad', 'Sinna öðru á meðan reksturinn gengur', ''], ['anda', 'Bara anda aðeins', '']
     ] }
   ];
 
@@ -112,7 +112,7 @@
       skref: {
         annad: ['Athugaðu hvort bókhaldskerfið þitt eða bókarinn taki við myndum af kvittunum úr síma.', 'Ef ekki: búðu til eina möppu í símanum eða í Google Drive fyrir kvittanir mánaðarins.', 'Gerðu þetta að vana: mynd strax við kassann, ekki seinna.', 'Spurðu bókarann hvernig hann vill fá þær, það sparar ykkur báðum tíma.']
       } },
-    skipuleggja: { flokkur: 'Samfélagsmiðlar', titill: 'Settu inn færslur vikunnar í einu lagi',
+    skipuleggja: { flokkur: 'Samfélagsmiðlar', titill: 'Færslur vikunnar settar inn í einu lagi',
       hvad: 'Í stað þess að hugsa um samfélagsmiðla á hverjum degi gerir þú vikuna í einni lotu og forritið birtir á réttum tíma.',
       timi: 'Uppsetning: um 15 mínútur, svo ein lota á viku',
       skref: { allt: ['Opnaðu Meta Business Suite (business.facebook.com). Það er ókeypis.', 'Smelltu á <b>Create post</b> (eða <b>Create reel</b>) og veldu Facebook síðuna og Instagram undir <b>Post to</b>.', 'Settu inn mynd eða myndband og textann.', 'Kveiktu á <b>Scheduling options</b>, veldu dag og tíma og smelltu á <b>Schedule</b>.', 'Gerðu vikuna í einni lotu. Allt sem bíður sérðu í <b>Planner</b>.', 'TikTok: í tölvu á tiktok.com/tiktokstudio er hægt að tímasetja myndbönd allt að 10 daga fram í tímann.'] } },
@@ -147,8 +147,8 @@
 
   /* Gervigreindin eftir reynslu: alltaf með í planinu */
   var GERVI = {
-    aldrei: { flokkur: 'Fyrstu skrefin', titill: 'Byrjaðu á gervigreind í dag',
-      hvad: 'Gervigreind er eins og aðstoðarmaður sem skrifar, flokkar og útskýrir. Þú þarft ekkert að kunna. Þú talar við hana eins og manneskju.',
+    aldrei: { flokkur: 'Fyrstu skrefin', titill: 'Gervigreind sem aðstoðarmaður',
+      hvad: 'Gervigreind er eins og aðstoðarmaður sem skrifar, flokkar og útskýrir. Þú þarft ekkert að kunna fyrir fram. Við sýnum þér hvernig þú talar við hana um þinn rekstur.',
       timi: 'Uppsetning: 5 mínútur',
       skref: { allt: ['Farðu á chatgpt.com eða claude.ai og búðu til ókeypis aðgang.', 'Skrifaðu á íslensku eins og þú myndir tala við manneskju.', 'Byrjaðu smátt: láttu hana skrifa eitt svar við pósti í dag.', 'Ef svarið er ekki gott, segðu henni hvað má laga. Það er hluti af ferlinu.'] },
       skipun: 'Ég rek [lýstu rekstrinum] og er að prófa gervigreind í fyrsta sinn. Hvaða 3 hluti í mínum rekstri gætir þú hjálpað mér með strax í dag? Útskýrðu einfalt.' },
@@ -164,11 +164,172 @@
 
   var TIMI_TEXTI = { 'u3': 'minna en 3 klukkutíma', '3-6': '3 til 6 klukkutíma', '6-10': '6 til 10 klukkutíma', '10+': 'meira en 10 klukkutíma' };
   var MARKMID_TEXTI = {
-    fjolskylda: 'Tíminn sem losnar fer í fólkið þitt.',
-    kunnar: 'Tíminn sem losnar fer í kúnnana þína.',
-    vaxa: 'Tíminn sem losnar fer í að láta reksturinn vaxa.',
+    fjolskylda: 'Þá fer tíminn sem losnar í fjölskylduna.',
+    heima: 'Þá getur þú unnið meira heima.',
+    annad: 'Þá getur þú sinnt öðru á meðan reksturinn gengur.',
     anda: 'Tíminn sem losnar er þinn. Það er líka gott markmið.'
   };
+
+
+  /* ---------- Enska útgáfan (IS/EN rofinn á síðunni) ---------- */
+  var EN_SP = {
+    rekstur: { texti: 'What do you do?', valkostir: {
+      thjonusta: ['Personal services', 'Salon, coaching, beauty, health'], verslun: ['Shop or online shop', ''],
+      idnadur: ['Trades or construction', 'Carpenters, plumbers, electricians, cleaners'], veitingar: ['Restaurant or café', ''],
+      skrifstofa: ['Office or professional services', 'Consulting, accounting, law, design'], annad: ['Something else', ''] } },
+    verk: { texti: 'What do you do over and over every week?', hjalp: 'Pick everything that applies. This is what the computer can take off your hands.', valkostir: {
+      postur: ['Answering email', ''], skilabod: ['Answering messages and the same old questions', 'Messenger, Instagram, phone'],
+      bokanir: ['Bookings and appointments', ''], tilbod: ['Quotes and invoices', ''], bokhald: ['Receipts and bookkeeping', ''],
+      samfelag: ['Social media', ''], skyrslur: ['Numbers and reports', ''], texti: ['Writing copy and documents', 'Descriptions, ads, newsletters'] } },
+    timi: { texti: 'How many hours a week does this take?', hjalp: 'Roughly. It does not have to be exact.', valkostir: {
+      'u3': ['Less than 3', ''], '3-6': ['3 to 6', ''], '6-10': ['6 to 10', ''], '10+': ['More than 10', ''] } },
+    samband: { texti: 'How do customers usually get in touch with you?', valkostir: {
+      simi: ['By phone', ''], postur: ['By email', ''], meta: ['On Messenger or Instagram', ''], vefur: ['Through the website', ''], blandad: ['A mix of all of these', ''] } },
+    tol: { texti: 'Which apps do you already use?', hjalp: 'The plan uses what you already have. Pick everything that applies.', valkostir: {
+      google: ['Gmail or Google Calendar', ''], microsoft: ['Outlook or Excel', ''], noona: ['Noona', ''], shopify: ['Shopify', ''],
+      meta: ['Facebook or Instagram', ''], ai: ['ChatGPT or Claude', ''], ekkert: ['Nothing in particular', ''] } },
+    gervi: { texti: 'Have you used AI like ChatGPT or Claude?', valkostir: {
+      aldrei: ['Never', ''], sma: ['Tried it a little', ''], oft: ['Yes, I use it regularly', ''] } },
+    markmid: { texti: 'What would you do with the time you get back?', valkostir: {
+      fjolskylda: ['Spend more time with my family', ''], heima: ['Work from home more', ''],
+      annad: ['Do other things while the business runs', ''], anda: ['Just catch my breath', ''] } }
+  };
+
+  var EN_RAD = {
+    snidmat: { flokkur: 'Email', titill: 'Saved replies for the emails you write again and again',
+      hvad: 'The same email never needs to be written twice. You write it once, save it and insert it with two clicks.',
+      timi: 'Setup: about 10 minutes',
+      skref: {
+        google: ['Open Gmail on a computer, click the gear and then <b>See all settings</b>.', 'Open the <b>Advanced</b> tab, click <b>Enable</b> next to <b>Templates</b>, then <b>Save Changes</b> at the bottom.', 'Click <b>Compose</b> and write the text you use often.', 'Click the three dots at the bottom of the window, then <b>Templates</b>, <b>Save draft as template</b> and <b>Save as new template</b>. Give it a name.', 'Next time you reply: the three dots, <b>Templates</b>, and click the reply.'],
+        microsoft: ['This needs a Microsoft 365 subscription. If you do not have one, keep your replies in one document and copy from there.', 'In Outlook, click <b>New</b> and then <b>Mail</b>.', 'On the <b>Message</b> tab, click <b>My Templates</b>.', 'Click <b>+ Template</b>, give the reply a name, paste the text and click <b>Save</b>.', 'Next time you reply, open <b>My Templates</b> and click the reply.'],
+        annad: ['Write your most common replies in one document.', 'Copy and paste the reply when the question comes in.', 'If your email is in Gmail or Outlook, you can save the replies right in your inbox.']
+      } },
+    postAi: { flokkur: 'Email', titill: 'AI writes the first draft of your reply',
+      hvad: 'You paste in the email and say in one line what you want to say. It writes the reply, you read it over and send it.',
+      timi: 'Setup: none, start right away',
+      skref: { allt: ['Open ChatGPT (chatgpt.com) or Claude (claude.ai). A free account is enough to start.', 'Copy the prompt below and fill in the brackets.', 'Always read the reply before you send it.'] },
+      skipun: 'Here is an email from a customer:\n[paste the email here]\n\nWrite a short, friendly reply in the same language as the email. This is what I want to say: [the main points in one line]. Do not promise anything I did not say.' },
+    sia: { flokkur: 'Email', titill: 'Your inbox sorts itself',
+      hvad: 'Invoices, newsletters and notifications go to their own folder by themselves. Your inbox only holds what you need to answer.',
+      timi: 'Setup: about 5 minutes per rule',
+      skref: {
+        google: ['Open Gmail on a computer and click the sliders icon on the right of the search bar (<b>Show search options</b>).', 'Type the sender’s address in <b>From</b>, or a word that always appears in <b>Has the words</b>.', 'Click <b>Create filter</b> at the bottom.', 'Tick the box to apply a label (pick one or create one) and to skip the inbox if the email can go straight to the folder.', 'Click <b>Create filter</b>.'],
+        microsoft: ['In Outlook, right-click an email from the sender.', 'Choose <b>Rules</b> and then <b>Create rule</b>.', 'Pick the folder the email should go to and click <b>OK</b>.', 'The rule applies to new email from now on.']
+      } },
+    metaSvor: { flokkur: 'Messages', titill: 'Automatic replies on Messenger and Instagram',
+      hvad: 'When someone sends a message they get an answer right away, evenings too: your opening hours, your price list or a booking link. You only answer what is left.',
+      timi: 'Setup: about 15 minutes',
+      skref: { allt: ['Open Meta Business Suite (business.facebook.com) on a computer. It is free.', 'Click <b>Inbox</b>, then <b>Automations</b> and <b>Create automation</b> at the top right.', 'Choose <b>Auto reply</b>, click <b>Create automation</b>, select Messenger and Instagram and write a short greeting with what most people ask about.', 'Do the same with <b>Frequently asked questions</b>: the 3 or 4 most common questions with an answer.', 'Also set up an <b>Away message</b> for the evenings, and switch everything on with the toggle under <b>Status</b>.'] } },
+    spurningar: { flokkur: 'Messages', titill: 'Answers to the same questions, in one place',
+      hvad: 'If the same five questions keep coming back, write the answers once and put them where people see them first: on your website, in the automatic reply and in your saved email replies.',
+      timi: 'Setup: about 20 minutes',
+      skref: { allt: ['Write down the questions you get most often in a week.', 'Let AI write clear, short answers (the prompt is below).', 'Put the answers on your website, in the automatic reply and in your saved email replies.'] },
+      skipun: 'I run [describe your business in one sentence]. These are the questions I get most often:\n[write the questions, one per line]\n\nWrite a short, clear answer to each one, the way I would say it. Ask me if you need information instead of guessing.' },
+    netbokun: { flokkur: 'Bookings', titill: 'Customers book on their own, no phone call needed',
+      hvad: 'Instead of answering the phone and looking for a free slot, you get a link people use to book on their own. The appointment goes straight into your calendar.',
+      timi: 'Setup: about 20 minutes',
+      skref: {
+        noona: ['You already have Noona: open the settings and check that online booking is open for every service people can book themselves.', 'Put the booking link on Instagram, Facebook, Google and in your automatic reply.', 'Check the reminder settings so fewer people forget their appointment.'],
+        google: ['Open Google Calendar on a computer (this cannot be done in the phone app).', 'Click <b>Create</b> at the top left and choose <b>Appointment schedule</b>.', 'Enter a name, how long the appointment is and when you are available. Click <b>Next</b> and then <b>Save</b>.', 'On the left under <b>Booking pages</b>, hover over the page and click <b>Copy link</b>.', 'Put the link on your social media and in your automatic reply. Note: automatic reminders only come with a paid Google account.'],
+        annad: ['Look at a booking system like Noona (Icelandic) or a booking page in Google Calendar.', 'Start with one service and one link.', 'Put the link where people ask about times: on your social media and in your automatic reply.']
+      } },
+    tilbodAi: { flokkur: 'Quotes', titill: 'Your quote writes itself from your notes',
+      hvad: 'You jot down a few notes after the call. AI turns them into a tidy quote in your own format. You check the prices and send it.',
+      timi: 'Setup: about 15 minutes the first time',
+      skref: { allt: ['Take a good quote you have sent before and remove the customer’s name and details.', 'Use it as the template in the prompt below.', 'Always check prices and amounts yourself before the quote goes out.'] },
+      skipun: 'Here is a quote I have sent before. Use it as a model for format and tone:\n[paste the old quote, without names]\n\nWrite a new quote from these notes:\n[the job, quantity, price, timing]\n\nDo not invent prices or terms I did not mention.' },
+    endurteknir: { flokkur: 'Invoices', titill: 'Invoices that go out by themselves',
+      hvad: 'If you charge the same people for the same thing every month, you do not need to create the invoice each time. Your accounting system sends it for you.',
+      timi: 'Setup: about 10 minutes per customer',
+      skref: { annad: ['Most accounting systems can send recurring invoices on their own.', 'Look for “recurring invoices” or “subscriptions” in your system.', 'Start with the customer you invoice most often.'] } },
+    kvittanir: { flokkur: 'Bookkeeping', titill: 'Receipts straight from your phone',
+      hvad: 'No shoebox full of receipts at the end of the month. You take a photo right away and it goes to the right place.',
+      timi: 'Setup: about 10 minutes',
+      skref: { annad: ['Check whether your accounting system or your bookkeeper accepts photos of receipts from a phone.', 'If not, make one folder on your phone or in Google Drive for the month’s receipts.', 'Make it a habit: a photo right at the till, not later.', 'Ask your bookkeeper how they want them. It saves you both time.'] } },
+    skipuleggja: { flokkur: 'Social media', titill: 'The whole week of posts scheduled in one go',
+      hvad: 'Instead of thinking about social media every day, you do the week in one session and the app posts at the right time.',
+      timi: 'Setup: about 15 minutes, then one session a week',
+      skref: { allt: ['Open Meta Business Suite (business.facebook.com). It is free.', 'Click <b>Create post</b> (or <b>Create reel</b>) and choose your Facebook Page and Instagram under <b>Post to</b>.', 'Add a photo or video and the text.', 'Turn on <b>Scheduling options</b>, pick the day and time and click <b>Schedule</b>.', 'Do the whole week in one session. Everything waiting to go out is in <b>Planner</b>.', 'TikTok: on a computer at tiktok.com/tiktokstudio you can schedule videos up to 10 days ahead.'] } },
+    hugmyndir: { flokkur: 'Social media', titill: 'A month of content ideas in five minutes',
+      hvad: 'When you do not know what to post, AI comes up with ideas based on your business. You pick the best ones and make them your own.',
+      timi: 'Setup: none',
+      skref: { allt: ['Open ChatGPT or Claude.', 'Use the prompt below.', 'Pick 4 to 8 ideas and put them on your calendar.'] },
+      skipun: 'I run [describe your business] in Iceland. My customers are [who]. Give me 12 ideas for short videos and posts for next month that show what I do and help people. Keep them simple, I film them on my phone.' },
+    tafla: { flokkur: 'Numbers', titill: 'All your numbers in one place, updated automatically',
+      hvad: 'Sign-ups, orders and enquiries go straight into one sheet instead of you typing them up. The overview is always ready.',
+      timi: 'Setup: about 20 minutes',
+      skref: {
+        google: ['Create a form in Google Forms (forms.google.com) for what you record often.', 'Open the <b>Responses</b> tab and click <b>Link to Sheets</b> at the top right.', 'Choose <b>Create a new spreadsheet</b> and click <b>Create</b>.', 'Now every response goes into a Google Sheets spreadsheet by itself. All free.'],
+        microsoft: ['Create a form at forms.office.com.', 'Click <b>View responses</b> and then <b>Open results in Excel</b>.', 'The responses collect in one sheet that updates when you open it.'],
+        annad: ['Start with one spreadsheet (Google Sheets is free) for what you record most often.', 'Use a form (Google Forms) so customers or staff fill it in themselves.', 'Then you never have to type the same information twice.']
+      } },
+    tolurAi: { flokkur: 'Numbers', titill: 'AI reads your numbers for you',
+      hvad: 'You put in the month’s overview and ask what stands out. It points out what went well and what is worth a closer look.',
+      timi: 'Setup: none',
+      skref: { allt: ['Remove ID numbers, names and anything personal before you upload a file.', 'Upload the file to ChatGPT or Claude and use the prompt below.', 'Always check important numbers yourself.'] },
+      skipun: 'Here are this month’s numbers from my business:\n[paste the table or upload the file]\n\nWhat stands out? What went better or worse than last month? Answer briefly, in 5 bullet points.' },
+    texti: { flokkur: 'Writing', titill: 'A first draft in a minute',
+      hvad: 'Product descriptions, ads, newsletters and announcements. AI writes the draft, you make it sound like you.',
+      timi: 'Setup: none',
+      skref: { allt: ['Open ChatGPT or Claude.', 'Say who you are, who the text is for and what it should do. The prompt below shows how.', 'Ask for changes until it sounds like you: “shorter”, “simpler”, “less salesy”.'] },
+      skipun: 'I run [describe your business]. Write [what: for example a product description, an ad or a newsletter] for [who]. It should say: [the main points]. Use plain language, keep it short, no exclamation marks.' },
+    tala: { flokkur: 'Writing', titill: 'Talk instead of typing',
+      hvad: 'In the ChatGPT and Claude phone apps you can just talk. Say what you want in the car or between jobs and get text back.',
+      timi: 'Setup: download the app',
+      skref: { allt: ['Download the ChatGPT or Claude app on your phone.', 'In ChatGPT, tap the voice icon in the message box. In Claude, tap the sound wave icon next to the microphone.', 'Say what you want to write, as if you were talking to a person, and ask for it to be turned into an email, a post or a list.', 'If it misunderstands you, type a few short notes instead.'] } }
+  };
+
+  var EN_GERVI = {
+    aldrei: { flokkur: 'First steps', titill: 'AI as your assistant',
+      hvad: 'AI is like an assistant that writes, sorts and explains. You do not need to know anything beforehand. We show you how to talk to it about your business.',
+      timi: 'Setup: 5 minutes',
+      skref: { allt: ['Go to chatgpt.com or claude.ai and create a free account.', 'Write the way you would talk to a person, in English or Icelandic.', 'Start small: let it write one reply to an email today.', 'If the answer is not good, tell it what to fix. That is part of the process.'] },
+      skipun: 'I run [describe your business] and I am trying AI for the first time. Which 3 things in my business could you help me with today? Explain it simply.' },
+    sma: { flokkur: 'Next step', titill: 'Teach the AI about your business',
+      hvad: 'Instead of explaining your business every time, you put the information in once: your price list, common answers and how you talk. The answers get better and sound more like you.',
+      timi: 'Setup: about 20 minutes',
+      skref: { allt: ['Create a <b>Project</b> for your business. It is free in both: in ChatGPT with <b>New project</b> on the left, in Claude with <b>Projects</b> and <b>New Project</b>.', 'Add your price list, common questions and one or two examples of texts you have written (a free account allows a few files).', 'In the project instructions, write how you want it to talk, for example “short, friendly, plain English”.', 'Then always chat inside that project.'] } },
+    oft: { flokkur: 'Going further', titill: 'Let AI work with your apps',
+      hvad: 'You are up and running. The next step is for it to work directly with your email, calendar and files instead of you copying back and forth.',
+      timi: 'Setup: varies',
+      skref: { allt: ['Look at connectors in ChatGPT or Claude, for example for Gmail, Google Drive or your calendar.', 'Start with one: for example let it find and summarise the week’s emails.', 'Never give it access to more than it needs, and read things over before anything is sent.'] } }
+  };
+
+  var EN_TIMI = { 'u3': 'less than 3 hours', '3-6': '3 to 6 hours', '6-10': '6 to 10 hours', '10+': 'more than 10 hours' };
+  var EN_MARKMID = {
+    fjolskylda: 'The time you get back goes to your family.',
+    heima: 'That way you can work from home more.',
+    annad: 'That way you can do other things while the business runs.',
+    anda: 'The time you get back is yours. That is a good goal too.'
+  };
+  var ORD = {
+    is: { afram: 'Áfram', sjaPlan: 'Sjá hvað er hægt að gera', tilBaka: '← Til baka', af: ' af ', framvinda: 'Framvinda',
+      badge: 'Þitt yfirlit', h1: 'Þetta getur tölvan <em>tekið af þér.</em>',
+      sagdir: function (t) { return 'Þú sagðir að endurtekin verk taki ' + t + ' á viku. '; },
+      inngangur: 'Út frá svörunum þínum er þetta það sem hægt er að einfalda eða láta gerast sjálfkrafa. ',
+      kennslaH: 'Kennsla í leiðinni', kennslaP: 'Við setjum þetta upp með þér og kennum þér á það í leiðinni, á þínum hraða. Þú skilur hvað gerist og getur breytt því seinna.',
+      ctaH: 'Viltu fá tilboð í þetta?', ctaP: 'Við förum yfir svörin þín og sendum þér tilboð í uppsetningu og kennslu. Það kostar ekkert að spyrja.',
+      ctaHn: 'Fá tilboð í þetta', nafn: 'Nafn', netfang: 'Netfang', simi: 'Sími (valfrjálst)', annad: 'Eitthvað sem við ættum að vita? (valfrjálst)',
+      nafnPh: 'Nafnið þitt', netfangPh: 'netfang@example.is', annadPh: 'Til dæmis hvað þú vilt helst losna við', senda: 'Senda beiðni',
+      sendir: 'Sendi', takk: 'Takk! Við förum yfir svörin þín og heyrum í þér fljótlega.', villa: 'Það vantar nafn og gilt netfang.',
+      netvilla: 'Ekki tókst að senda. Prófaðu aftur eða sendu línu á tveir@tveir.is.',
+      einkalif: 'Svörin og upplýsingarnar þínar fara bara til Tveir þegar þú sendir beiðnina. Við notum þær bara til að svara þér.',
+      aftur: 'Byrja upp á nýtt', sjaAftur: 'Sjá yfirlitið mitt aftur' },
+    en: { afram: 'Next', sjaPlan: 'See what can be done', tilBaka: '← Back', af: ' of ', framvinda: 'Progress',
+      badge: 'Your overview', h1: 'This is what the computer <em>can take off your hands.</em>',
+      sagdir: function (t) { return 'You said repetitive tasks take ' + t + ' a week. '; },
+      inngangur: 'Based on your answers, this is what can be simplified or made to happen automatically. ',
+      kennslaH: 'Teaching along the way', kennslaP: 'We set this up with you and teach you how it works as we go, at your own pace. You will understand what happens and can change it yourself later.',
+      ctaH: 'Would you like a quote for this?', ctaP: 'We go through your answers and send you a quote for setup and teaching. It costs nothing to ask.',
+      ctaHn: 'Get a quote for this', nafn: 'Name', netfang: 'Email', simi: 'Phone (optional)', annad: 'Anything we should know? (optional)',
+      nafnPh: 'Your name', netfangPh: 'you@example.com', annadPh: 'For example what you would most like to stop doing', senda: 'Send request',
+      sendir: 'Sending', takk: 'Thank you! We will go through your answers and get back to you soon.', villa: 'Please add your name and a valid email.',
+      netvilla: 'It could not be sent. Try again or drop us a line at tveir@tveir.is.',
+      einkalif: 'Your answers and details only go to Tveir when you send the request. We only use them to reply to you.',
+      aftur: 'Start again', sjaAftur: 'See my overview again' }
+  };
+  function enska() { return document.documentElement.lang === 'en'; }
+  function ord() { return enska() ? ORD.en : ORD.is; }
 
   /* ---------- Staðan ---------- */
   var st = { i: -1, svor: {} };
@@ -204,7 +365,8 @@
     var s = SPURNINGAR[i];
     var fleiri = s.gerd === 'fleiri';
     var valid = fleiri ? (st.svor[s.id] || []).slice() : st.svor[s.id];
-    var afram = h('button', { type: 'button', 'class': 'btn btn--lg', texti: i === SPURNINGAR.length - 1 ? 'Sjá planið mitt' : 'Áfram' });
+    var o = ord(), sEn = enska() ? EN_SP[s.id] : null;
+    var afram = h('button', { type: 'button', 'class': 'btn btn--lg', texti: i === SPURNINGAR.length - 1 ? o.sjaPlan : o.afram });
 
     function uppfaeraAfram() { afram.disabled = fleiri ? !valid.length : !valid; }
     function naest() {
@@ -218,7 +380,7 @@
         var a = fleiri ? valid.indexOf(v[0]) > -1 : valid === v[0];
         var hn = h('button', { type: 'button', 'class': 'ef-val', role: fleiri ? null : 'radio', 'aria-pressed': fleiri ? String(a) : null, 'aria-checked': fleiri ? null : String(a) }, [
           h('span', { 'class': 'ef-val__merki', 'aria-hidden': 'true' }),
-          h('span', {}, [v[1], v[2] ? h('small', { texti: v[2] }) : null])
+          h('span', {}, (function (t) { return [t[0], t[1] ? h('small', { texti: t[1] }) : null]; })(sEn ? sEn.valkostir[v[0]] : [v[1], v[2]]))
         ]);
         hn.addEventListener('click', function () {
           if (fleiri) {
@@ -230,6 +392,7 @@
             }
             listi.querySelectorAll('.ef-val').forEach(function (b, j) { b.setAttribute('aria-pressed', String(valid.indexOf(s.valkostir[j][0]) > -1)); });
             uppfaeraAfram();
+            st.svor[s.id] = valid.slice();
           } else {
             valid = v[0];
             listi.querySelectorAll('.ef-val').forEach(function (b) { b.setAttribute('aria-checked', String(b === hn)); });
@@ -242,19 +405,19 @@
       }));
 
     uppfaeraAfram();
-    var til = h('button', { type: 'button', 'class': 'ef-til-baka', texti: '← Til baka', hidden: i === 0 ? true : null });
+    var til = h('button', { type: 'button', 'class': 'ef-til-baka', texti: o.tilBaka, hidden: i === 0 ? true : null });
     til.addEventListener('click', function () { if (i > 0) spurning(i - 1); });
 
     syna([
       h('div', { 'class': 'ef-framvinda' }, [
-        h('div', { 'class': 'ef-framvinda__lina', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(SPURNINGAR.length), 'aria-valuenow': String(i + 1), 'aria-label': 'Framvinda' }, [
+        h('div', { 'class': 'ef-framvinda__lina', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(SPURNINGAR.length), 'aria-valuenow': String(i + 1), 'aria-label': o.framvinda }, [
           h('i', { style: 'width:' + Math.round((i / SPURNINGAR.length) * 100) + '%' })
         ]),
-        h('span', { 'class': 'ef-framvinda__tala', texti: (i + 1) + ' af ' + SPURNINGAR.length })
+        h('span', { 'class': 'ef-framvinda__tala', texti: (i + 1) + o.af + SPURNINGAR.length })
       ]),
       h('div', { 'class': 'ef-spurning' }, [
-        h('h2', { id: 'ef-s', texti: s.texti }),
-        s.hjalp ? h('p', { 'class': 'ef-hjalp', texti: s.hjalp }) : null,
+        h('h2', { id: 'ef-s', texti: sEn ? sEn.texti : s.texti }),
+        (sEn ? sEn.hjalp : s.hjalp) ? h('p', { 'class': 'ef-hjalp', texti: sEn ? sEn.hjalp : s.hjalp }) : null,
         listi
       ]),
       h('div', { 'class': 'ef-stjorn' }, [til, fleiri ? afram : null])
@@ -264,15 +427,7 @@
   }
 
   /* ---------- Planið ---------- */
-  function veljaSkref(rad, tol) {
-    var s = rad.skref;
-    if (s.allt) return s.allt;
-    var rodun = ['noona', 'google', 'microsoft'];
-    for (var k = 0; k < rodun.length; k++) if (tol.indexOf(rodun[k]) > -1 && s[rodun[k]]) return s[rodun[k]];
-    return s.annad || s.google || s.microsoft;
-  }
-
-  function buaTilPlan(svor) {
+  function buaTilPlan(svor, mal) {
     var verk = svor.verk || [], tol = svor.tol || [], radin = [];
     function baeta(lykill) { if (RAD[lykill] && radin.indexOf(lykill) < 0) radin.push(lykill); }
     var postKerfi = tol.indexOf('google') > -1 || tol.indexOf('microsoft') > -1;
@@ -286,72 +441,110 @@
       if (v === 'skyrslur') { baeta('tafla'); baeta('tolurAi'); }
       if (v === 'texti') { baeta('texti'); baeta('tala'); }
     });
-    /* Messenger/Instagram sem aðalleið: sjálfvirka svarið skiptir miklu þó það hafi ekki verið valið */
+    /* Messenger/Instagram sem aðalleið: sjálfvirka svarið fremst */
     if (svor.samband === 'meta') { baeta('metaSvor'); radin.splice(radin.indexOf('metaSvor'), 1); radin.unshift('metaSvor'); }
     if (svor.samband === 'simi' && verk.indexOf('bokanir') > -1) { radin.splice(radin.indexOf('netbokun'), 1); radin.unshift('netbokun'); }
-    var listi = radin.slice(0, 6).map(function (k) { return RAD[k]; });
-    var g = GERVI[svor.gervi] || GERVI.aldrei;
-    /* Byrjendur: fyrsta skrefið með gervigreind kemur fyrst, annars aftast */
-    if (svor.gervi === 'aldrei') listi.unshift(g); else listi.push(g);
+    var en = mal ? mal === 'en' : enska();
+    var listi = radin.slice(0, 6).map(function (k) { return en ? EN_RAD[k] : RAD[k]; });
+    /* Hefur ekki notað gervigreind: það er líka eitthvað sem við kennum */
+    if (svor.gervi === 'aldrei' || !listi.length) listi.push(en ? EN_GERVI.aldrei : GERVI.aldrei);
     return listi;
   }
 
-  function afritaTakki(texti) {
-    var b = h('button', { type: 'button', 'class': 'ef-skipun__afrita', texti: 'Afrita' });
-    b.addEventListener('click', function () {
-      function buid() { b.textContent = 'Afritað'; setTimeout(function () { b.textContent = 'Afrita'; }, 1800); }
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texti).then(buid, vara); else vara();
-      function vara() {
-        var t = h('textarea', { style: 'position:fixed;opacity:0' }); t.value = texti; document.body.appendChild(t); t.select();
-        try { document.execCommand('copy'); buid(); } catch (e) { /* ekkert */ } document.body.removeChild(t);
-      }
-    });
-    return b;
-  }
-
-  function kort(rad, nr, tol) {
-    return h('li', { 'class': 'ef-kort' + (nr === 0 ? ' ef-kort--fyrst' : '') }, [
+  function kort(rad) {
+    return h('li', { 'class': 'ef-kort' }, [
       h('div', { 'class': 'ef-kort__efst' }, [
         h('span', { 'class': 'ef-kort__nr', 'aria-hidden': 'true' }),
-        h('span', { 'class': 'ef-kort__flokkur', texti: rad.flokkur }),
-        nr === 0 ? h('span', { 'class': 'ef-kort__byrja', texti: 'Byrjaðu hér' }) : null
+        h('span', { 'class': 'ef-kort__flokkur', texti: rad.flokkur })
       ]),
       h('h3', { texti: rad.titill }),
-      h('p', { 'class': 'ef-kort__hvad', texti: rad.hvad }),
-      rad.timi ? h('p', { 'class': 'ef-kort__tolin', texti: rad.timi }) : null,
-      h('h4', { texti: 'Svona gerir þú það' }),
-      h('ol', { 'class': 'ef-skref' }, veljaSkref(rad, tol).map(function (x) { return h('li', { html: x }); })),
-      rad.skipun ? h('div', { 'class': 'ef-skipun' }, [
-        h('div', { 'class': 'ef-skipun__haus' }, [h('span', { texti: 'Tilbúin skipun, afritaðu og fylltu í' }), afritaTakki(rad.skipun)]),
-        h('p', { texti: rad.skipun })
-      ]) : null
+      h('p', { 'class': 'ef-kort__hvad', texti: rad.hvad })
     ]);
+  }
+
+  /* Samantekt fyrir Tveir, alltaf á íslensku svo hún lesist eins í pósthólfinu */
+  function samantekt(svor) {
+    var ut = {};
+    SPURNINGAR.forEach(function (s) {
+      var gildi = svor[s.id], heiti = function (id) { var v = s.valkostir.filter(function (x) { return x[0] === id; })[0]; return v ? v[1] : id; };
+      ut[s.texti] = Array.isArray(gildi) ? gildi.map(heiti).join(', ') : (gildi ? heiti(gildi) : '');
+    });
+    ut['Það sem hægt er að gera'] = buaTilPlan(svor, 'is').map(function (r) { return r.titill; }).join(' | ');
+    return ut;
+  }
+
+  function tilbodForm(svor, o) {
+    var nafn = h('input', { type: 'text', name: 'nafn', autocomplete: 'name', placeholder: o.nafnPh, required: true });
+    var netfang = h('input', { type: 'email', name: 'netfang', autocomplete: 'email', placeholder: o.netfangPh, required: true });
+    var simi = h('input', { type: 'tel', name: 'simi', autocomplete: 'tel' });
+    var annad = h('textarea', { name: 'skilabod', rows: '3', placeholder: o.annadPh });
+    var gildra = h('input', { type: 'text', name: '_gotcha', tabindex: '-1', autocomplete: 'off' });
+    var stada = h('p', { 'class': 'ef-form__stada', role: 'status', 'aria-live': 'polite', hidden: true });
+    var senda = h('button', { type: 'submit', 'class': 'btn btn--lg btn--white', texti: o.senda });
+    var form = h('form', { 'class': 'ef-form', novalidate: true }, [
+      h('label', {}, [h('span', { texti: o.nafn }), nafn]),
+      h('label', {}, [h('span', { texti: o.netfang }), netfang]),
+      h('label', {}, [h('span', { texti: o.simi }), simi]),
+      h('label', { 'class': 'ef-form__heil' }, [h('span', { texti: o.annad }), annad]),
+      h('div', { 'class': 'hp', 'aria-hidden': 'true' }, [h('label', {}, ['Ekki fylla þetta út', gildra])]),
+      stada,
+      h('div', { 'class': 'ef-form__heil' }, [senda])
+    ]);
+    function syna2(texti, gerd) { stada.textContent = texti; stada.className = 'ef-form__stada ef-form__stada--' + gerd; stada.hidden = false; }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!nafn.value.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(netfang.value.trim())) { syna2(o.villa, 'villa'); (nafn.value.trim() ? netfang : nafn).focus(); return; }
+      senda.disabled = true; senda.textContent = o.sendir;
+      var gogn = new FormData();
+      gogn.append('nafn', nafn.value.trim()); gogn.append('netfang', netfang.value.trim());
+      gogn.append('simi', simi.value.trim()); gogn.append('skilabod', annad.value.trim());
+      gogn.append('_gotcha', gildra.value); gogn.append('tungumal', enska() ? 'enska' : 'íslenska');
+      gogn.append('_subject', 'Einfalda: beiðni um tilboð af tveir.is');
+      var sam = samantekt(svor); Object.keys(sam).forEach(function (k) { gogn.append(k, sam[k]); });
+      fetch('https://formspree.io/f/xqpzylpb', { method: 'POST', body: gogn, headers: { Accept: 'application/json' } })
+        .then(function (svar) {
+          if (!svar.ok) throw new Error('villa');
+          form.querySelectorAll('label, .ef-form__heil').forEach(function (x) { x.hidden = true; });
+          syna2(o.takk, 'takk');
+          try { if (window.gtag) window.gtag('event', 'einfalda_tilbod', { rekstur: svor.rekstur || '' }); } catch (er) { /* ekkert */ }
+        })
+        .catch(function () { syna2(o.netvilla, 'villa'); senda.disabled = false; senda.textContent = o.senda; });
+    });
+    return form;
   }
 
   function plan() {
     st.i = SPURNINGAR.length;
-    var svor = st.svor, tol = svor.tol || [];
+    var svor = st.svor;
+    var o = ord(), en = enska();
     var listi = buaTilPlan(svor);
-    var timi = TIMI_TEXTI[svor.timi];
-    var inngangur = (timi ? 'Þú sagðir að endurtekin verk taki ' + timi + ' á viku. ' : '') +
-      'Hér er það sem tölvan getur tekið af þér, í röð. Byrjaðu efst og taktu eitt í einu. ' + (MARKMID_TEXTI[svor.markmid] || '');
-    var aftur = h('button', { type: 'button', 'class': 'btn btn--ghost', texti: 'Byrja upp á nýtt' });
+    var timi = (en ? EN_TIMI : TIMI_TEXTI)[svor.timi];
+    var inngangur = (timi ? o.sagdir(timi) : '') + o.inngangur + ((en ? EN_MARKMID : MARKMID_TEXTI)[svor.markmid] || '');
+    var aftur = h('button', { type: 'button', 'class': 'ef-til-baka ef-aftur', texti: o.aftur });
     aftur.addEventListener('click', function () { st.svor = {}; geyma(); spurning(0); });
-    var prenta = h('button', { type: 'button', 'class': 'btn btn--white', texti: 'Prenta eða vista sem PDF' });
-    prenta.addEventListener('click', function () { window.print(); });
+    var formSvid = h('div', { 'class': 'ef-form-svid', hidden: true });
+    var cta = h('button', { type: 'button', 'class': 'btn btn--lg btn--white', texti: o.ctaHn });
+    cta.addEventListener('click', function () {
+      if (!formSvid.firstChild) formSvid.appendChild(tilbodForm(svor, ord()));
+      formSvid.hidden = false; cta.hidden = true;
+      var f = formSvid.querySelector('input'); if (f) f.focus();
+    });
     syna([
       h('div', { 'class': 'ef-plan__haus' }, [
-        h('span', { 'class': 'badge', texti: 'Þitt plan' }),
-        h('h1', { html: 'Þetta getur tölvan <em>gert fyrir þig.</em>' }),
+        h('span', { 'class': 'badge', texti: o.badge }),
+        h('h1', { html: o.h1 }),
         h('p', { 'class': 'lead', texti: inngangur })
       ]),
-      h('ol', { 'class': 'ef-plan__listi' }, listi.map(function (r, n) { return kort(r, n, tol); })),
-      h('p', { 'class': 'ef-oryggi', texti: 'Ein regla: settu aldrei kennitölur, lykilorð, kortanúmer eða viðkvæmar upplýsingar um viðskiptavini inn í gervigreind. Ókeypis spjall getur verið notað til að þjálfa hana nema þú slökkvir á því í stillingunum. Og lestu alltaf yfir áður en eitthvað er sent.' }),
-      h('div', { 'class': 'ef-lok' }, [
-        h('h2', { texti: 'Tölvan sér um endurtekninguna. Þú sérð um fólkið.' }),
-        h('p', { html: 'Taktu eitt atriði í viku. Eftir mánuð hefur þú losað tíma sem þú vissir ekki að þú ættir. Festist þú einhvers staðar? Sendu línu á <a href="mailto:tveir@tveir.is">tveir@tveir.is</a> og við hjálpum þér með fyrsta skrefið.' }),
-        h('div', { 'class': 'ef-lok__takkar' }, [prenta, aftur])
-      ])
+      h('ol', { 'class': 'ef-plan__listi' }, listi.map(function (r) { return kort(r); })),
+      h('div', { 'class': 'ef-kennsla' }, [h('h2', { texti: o.kennslaH }), h('p', { texti: o.kennslaP })]),
+      h('div', { 'class': 'ef-lok', id: 'tilbod' }, [
+        h('h2', { texti: o.ctaH }),
+        h('p', { texti: o.ctaP }),
+        h('div', { 'class': 'ef-lok__takkar' }, [cta]),
+        formSvid,
+        h('p', { 'class': 'ef-lok__smatt', texti: o.einkalif })
+      ]),
+      h('div', { 'class': 'ef-stjorn' }, [aftur])
     ]);
     try { if (window.gtag) window.gtag('event', 'einfalda_plan', { rekstur: svor.rekstur || '', fjoldi: listi.length }); } catch (e) { /* ekkert */ }
   }
@@ -362,11 +555,19 @@
     /* Hefur klárað áður: bjóða að sjá planið aftur */
     var byrjun = svid.querySelector('.hero-ctas');
     if (byrjun) {
-      var sja = h('button', { type: 'button', 'class': 'btn btn--lg btn--ghost', texti: 'Sjá planið mitt aftur' });
+      var sja = h('button', { type: 'button', 'class': 'btn btn--lg btn--ghost', 'data-ef': 'sja-aftur', texti: ord().sjaAftur });
       sja.addEventListener('click', function () { st.svor = vistad; plan(); });
       byrjun.appendChild(sja);
     }
   }
+  /* IS/EN rofinn (main.js) breytir lang á <html>: teikna það sem sést aftur á nýja málinu */
+  new MutationObserver(function () {
+    if (st.i >= 0 && st.i < SPURNINGAR.length) spurning(st.i);
+    else if (st.i === SPURNINGAR.length) plan();
+    var sa = svid.querySelector('[data-ef="sja-aftur"]');
+    if (sa) sa.textContent = ord().sjaAftur;
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+
   svid.addEventListener('click', function (e) {
     var b = e.target.closest('[data-ef="byrja"]');
     if (b) { st.svor = {}; spurning(0); }

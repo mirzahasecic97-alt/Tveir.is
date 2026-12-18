@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Láttu tölvuna vinna fyrir þig | Tveir</title>
-<meta name="description" content="Svaraðu nokkrum spurningum, einni í einu, og fáðu þitt eigið plan: hvað tölvan getur tekið af þér og nákvæmlega hvernig þú setur það upp. Ekkert að kaupa.">
+<title data-en="More time for what matters | Tveir">Meiri tími fyrir það sem skiptir máli | Tveir</title>
+<meta name="description" content="Fyrir foreldra sem reka fyrirtæki. Svaraðu nokkrum stuttum spurningum og sjáðu hvað tölvan getur tekið af þér, svo þú hafir meiri tíma fyrir fjölskylduna." data-en-desc="For parents who run a business. Answer a few short questions and see what the computer can take off your hands, so you have more time for your family.">
 <!-- Drög: ekki í valmynd né á Google fyrr en Mirza segir go live -->
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://tveir.is/einfalda.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="is_IS">
 <meta property="og:site_name" content="Tveir">
-<meta property="og:title" content="Láttu tölvuna vinna fyrir þig">
-<meta property="og:description" content="Nokkrar spurningar, ein í einu. Í lokin færðu einfalt plan um hvað tölvan getur gert fyrir þig.">
+<meta property="og:title" content="Meiri tími fyrir það sem skiptir máli">
+<meta property="og:description" content="Nokkrar stuttar spurningar, ein í einu. Í lokin sérðu hvað tölvan getur tekið af þér.">
 <meta property="og:url" content="https://tveir.is/einfalda.html">
 <meta property="og:image" content="https://tveir.is/assets/img/og-2026.jpg">
 <meta property="og:image:width" content="1200">
@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="assets/css/glans.css">
 <link rel="stylesheet" href="assets/css/themu-litir.css">
 <link rel="stylesheet" href="assets/css/themu.css">
-<link rel="stylesheet" href="assets/css/einfalda.css">
+<link rel="stylesheet" href="assets/css/einfalda.css?v=2">
 <script src="assets/js/themu.js"></script>
 <script src="assets/js/glans.js"></script>
 
@@ -43,7 +43,7 @@
 </script>
 </head>
 <body>
-<a class="skip-link" href="#main">Fara í efni</a>
+<a class="skip-link" href="#main" data-en="Skip to content">Fara í efni</a>
 
 <header class="site-head">
   <div class="wrap">
@@ -53,23 +53,27 @@
       </a>
 
       <div class="pillnav__links">
-        <a href="index.html#personal">Einstaklingar</a>
-        <a href="thjonusta.html">Þjónusta</a>
+        <a href="index.html#personal" data-en="Individuals">Einstaklingar</a>
+        <a href="thjonusta.html" data-en="Services">Þjónusta</a>
       </div>
 
       <div class="pillnav__right">
-        <a class="btn btn--sm" href="hafa-samband.html">Hafa samband</a>
+        <div class="langsw" role="group" aria-label="Tungumál / Language">
+          <button type="button" class="langsw__btn is-on" data-lang="is" aria-pressed="true" lang="is">IS</button>
+          <button type="button" class="langsw__btn" data-lang="en" aria-pressed="false" lang="en">EN</button>
+        </div>
+        <a class="btn btn--sm" href="hafa-samband.html" data-en="Get in touch">Hafa samband</a>
         <button type="button" class="burger" aria-expanded="false" aria-controls="mobile-menu">
           <span></span><span></span>
-          <span class="sr-only">Valmynd</span>
+          <span class="sr-only" data-en="Menu">Valmynd</span>
         </button>
       </div>
     </nav>
 
     <div class="mobilemenu" id="mobile-menu" hidden>
-      <a href="index.html#personal">Einstaklingar</a>
-      <a href="thjonusta.html">Þjónusta</a>
-      <a href="hafa-samband.html">Hafa samband</a>
+      <a href="index.html#personal" data-en="Individuals">Einstaklingar</a>
+      <a href="thjonusta.html" data-en="Services">Þjónusta</a>
+      <a href="hafa-samband.html" data-en="Get in touch">Hafa samband</a>
     </div>
   </div>
 </header>
@@ -80,23 +84,23 @@
     <!-- Allt ferlið er teiknað af assets/js/einfalda.js inn í #ef -->
     <section class="ef" id="ef" aria-live="polite">
       <div class="ef-byrjun">
-        <span class="badge">Leiðarvísir</span>
-        <h1>Láttu tölvuna <em>vinna fyrir þig.</em></h1>
-        <p class="lead">Svaraðu nokkrum stuttum spurningum, einni í einu. Í lokin færðu þitt eigið plan: hvað tölvan getur tekið af þér og nákvæmlega hvernig þú setur það upp. Ekkert að kaupa.</p>
+        <span class="badge" data-en="For parents who run a business">Fyrir foreldra í rekstri</span>
+        <h1 data-en-html="Let the computer work, <em>while you are with your family.</em>">Láttu tölvuna vinna, <em>á meðan þú ert með fjölskyldunni.</em></h1>
+        <p class="lead" data-en="You run a business and want more time with your family, to work from home or to do other things while the business runs. Answer a few short questions, one at a time, and see what the computer can take off your hands.">Þú rekur fyrirtæki og vilt meiri tíma með fjölskyldunni, vinna meira heima eða sinna öðru á meðan reksturinn gengur. Svaraðu nokkrum stuttum spurningum, einni í einu, og sjáðu hvað tölvan getur tekið af þér.</p>
         <div class="hero-ctas">
-          <button type="button" class="btn btn--lg" data-ef="byrja">Byrja</button>
+          <button type="button" class="btn btn--lg" data-ef="byrja" data-en="Start">Byrja</button>
         </div>
-        <p class="ef-smatt">Tekur um tvær mínútur. Svörin fara hvergi, þau eru bara í vafranum þínum.</p>
+        <p class="ef-smatt" data-en="Takes about two minutes. Your answers only go to Tveir if you ask for a quote at the end.">Tekur um tvær mínútur. Svörin fara bara til Tveir ef þú biður um tilboð í lokin.</p>
       </div>
-      <noscript><p class="ef-smatt">Þetta virkar bara með JavaScript. Kveiktu á því og endurhlaðaðu síðuna.</p></noscript>
+      <noscript><p class="ef-smatt">Þetta virkar bara með JavaScript. This only works with JavaScript.</p></noscript>
     </section>
 
     <footer class="site-foot">
-      <div>© <span data-year>2026</span> Tveir, Reykjavík, Ísland</div>
+      <div>© <span data-year>2026</span> Tveir, Reykjavík, <span data-en="Iceland">Ísland</span></div>
       <nav aria-label="Tengiliðaupplýsingar">
         <a href="mailto:tveir@tveir.is">tveir@tveir.is</a>
         <a href="tel:+3548572319">857-2319</a>
-        <a href="hafa-samband.html">Almenn fyrirspurn</a>
+        <a href="hafa-samband.html" data-en="General enquiry">Almenn fyrirspurn</a>
       </nav>
     </footer>
 
@@ -105,6 +109,6 @@
 
 <script src="assets/js/rakning.js" defer></script>
 <script src="assets/js/main.js" defer></script>
-<script src="assets/js/einfalda.js" defer></script>
+<script src="assets/js/einfalda.js?v=2" defer></script>
 </body>
 </html>
