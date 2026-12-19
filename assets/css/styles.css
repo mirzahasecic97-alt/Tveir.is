@@ -1486,3 +1486,30 @@ a.service:focus-visible { outline: 2px solid var(--acc); outline-offset: 6px; bo
   .pillnav__right .dropdown__toggle .caret { display: none; }
   .burger { width: 38px; padding: 0 10px; }
 }
+
+/* Tungumálaval í fyrstu heimsókn */
+html.malval-opid { overflow: hidden; }
+.malval {
+  position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 16px;
+  background: rgba(20, 34, 60, .35);
+  -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+}
+.malval__kassi {
+  width: 100%; max-width: 380px; padding: 28px 22px; border-radius: 20px; text-align: center;
+  background: rgba(255, 255, 255, .78); border: 1px solid rgba(255, 255, 255, .8);
+  box-shadow: 0 18px 50px rgba(20, 40, 90, .22);
+  -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+}
+.malval__titill { margin: 0 0 18px; font-size: 15px; line-height: 1.4; color: #3a4660; }
+.malval__takkar { display: grid; gap: 10px; }
+.malval__takki {
+  min-height: 52px; border-radius: 12px; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer;
+  background: rgba(255, 255, 255, .9); color: #14213d; border: 1.5px solid rgba(47, 98, 184, .25);
+  transition: border-color .15s, transform .15s;
+}
+.malval__takki:hover, .malval__takki:focus-visible { border-color: #2f62b8; transform: translateY(-1px); outline: none; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .malval { background: rgba(20, 34, 60, .6); }
+  .malval__kassi { background: #fff; }
+}
+@media (prefers-reduced-motion: reduce) { .malval__takki { transition: none; } }

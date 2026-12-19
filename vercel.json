@@ -23,6 +23,20 @@
       "permanent": true
     },
     {
+      "source": "/",
+      "has": [{ "type": "header", "key": "x-vercel-ip-country", "value": "BA" }],
+      "missing": [{ "type": "query", "key": "lang" }],
+      "destination": "/bs/",
+      "permanent": false
+    },
+    {
+      "source": "/index.html",
+      "has": [{ "type": "header", "key": "x-vercel-ip-country", "value": "BA" }],
+      "missing": [{ "type": "query", "key": "lang" }],
+      "destination": "/bs/",
+      "permanent": false
+    },
+    {
       "source": "/emin",
       "destination": "/emin/",
       "permanent": true

@@ -418,6 +418,40 @@
     var valid = null;
     try { valid = localStorage.getItem(LYKILL); } catch (e) {}
     if (valid !== 'is') setja('en');
+
+    /* Fyrsta heimsókn: gesturinn velur tungumál áður en hann fer inn.
+       Bosanski fer á bosnísku síðuna (/bs/). */
+    if (valid !== 'is' && valid !== 'en') malval(setja);
+  }
+
+  function malval(setja) {
+    var bakgrunnur = document.createElement('div');
+    bakgrunnur.className = 'malval';
+    bakgrunnur.setAttribute('role', 'dialog');
+    bakgrunnur.setAttribute('aria-modal', 'true');
+    bakgrunnur.setAttribute('aria-label', 'Choose language');
+    bakgrunnur.innerHTML =
+      '<div class="malval__kassi">' +
+        '<p class="malval__titill">Veldu tungumál · Choose language · Odaberi jezik</p>' +
+        '<div class="malval__takkar">' +
+          '<button type="button" class="malval__takki" data-mal="is">Íslenska</button>' +
+          '<button type="button" class="malval__takki" data-mal="en">English</button>' +
+          '<button type="button" class="malval__takki" data-mal="bs">Bosanski</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(bakgrunnur);
+    document.documentElement.classList.add('malval-opid');
+    var fyrsti = bakgrunnur.querySelector('[data-mal="en"]');
+    if (fyrsti) fyrsti.focus();
+    bakgrunnur.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-mal]');
+      if (!t) return;
+      var mal = t.getAttribute('data-mal');
+      if (mal === 'bs') { location.href = '/bs/'; return; }
+      setja(mal);
+      bakgrunnur.remove();
+      document.documentElement.classList.remove('malval-opid');
+    });
   }
 
   /* ------------------------------------------------------------------
