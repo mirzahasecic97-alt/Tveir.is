@@ -132,7 +132,7 @@
     { id: 'hvenaer', gerd: 'einn', synd: a(RF),
       texti: { is: 'Hvenær vinnur þú þessi verk oftast?', en: 'When do you usually do these tasks?', bs: 'Kada najčešće radiš te poslove?' },
       valkostir: [
-        ['kvold', { is: 'Á kvöldin, eftir að börnin sofna', en: 'In the evening, after the kids are asleep', bs: 'Navečer, kad djeca zaspu' }],
+        ['kvold', { is: 'Á kvöldin', en: 'In the evening', bs: 'Navečer' }],
         ['helgar', { is: 'Um helgar', en: 'At the weekend', bs: 'Vikendom' }],
         ['morgnar', { is: 'Snemma á morgnana', en: 'Early in the morning', bs: 'Rano ujutro' }],
         ['daginn', { is: 'Inn á milli á daginn', en: 'Here and there during the day', bs: 'Usput, tokom dana' }],
@@ -280,7 +280,7 @@
     yfirlit: { t: { is: 'Tölurnar uppfærast sjálfar', en: 'Your numbers update themselves', bs: 'Brojke se same ažuriraju' },
       f: { is: 'Þú sérð hvernig gengur á einum stað, án þess að taka saman tölur.', en: 'You see how things are going in one place, without adding up numbers.', bs: 'Na jednom mjestu vidiš kako ide, bez sabiranja brojki.' } },
     dagatal: { t: { is: 'Eitt dagatal fyrir alla fjölskylduna', en: 'One calendar for the whole family', bs: 'Jedan kalendar za cijelu porodicu' },
-      f: { is: 'Allir sjá æfingar, tíma og viðburði á einum stað og fá áminningar sjálfkrafa.', en: 'Everyone sees practices, appointments and events in one place and gets reminders automatically.', bs: 'Svi vide treninge, termine i događaje na jednom mjestu i automatski dobijaju podsjetnike.' } },
+      f: { is: 'Allir sjá tíma, viðburði og plön á einum stað og fá áminningar sjálfkrafa.', en: 'Everyone sees appointments, events and plans in one place and gets reminders automatically.', bs: 'Svi vide termine, događaje i planove na jednom mjestu i automatski dobijaju podsjetnike.' } },
     heimili: { t: { is: 'Reikningar heimilisins á sjálfstýringu', en: 'Household bills on autopilot', bs: 'Kućni računi na autopilotu' },
       f: { is: 'Greiðslur og skjöl fara á réttan stað án þess að þú þurfir að muna eftir þeim.', en: 'Payments and paperwork go to the right place without you having to remember them.', bs: 'Plaćanja i papiri idu na pravo mjesto, a ti ne moraš misliti na njih.' } },
     innkaup: { t: { is: 'Matarplan og innkaupalisti á nokkrum mínútum', en: 'A meal plan and shopping list in minutes', bs: 'Plan obroka i spisak za kupovinu za par minuta' },
