@@ -409,3 +409,52 @@ body.ef-sida { color: var(--ink); }
 @media (max-width: 429px) {
   .ef-sida .ef-hetja h1 { font-size: 7.7vw; }
 }
+
+/* ==========================================================================
+   Svona gerum við þetta: fjögur skref með einfaldri mynd úr HTML
+   ========================================================================== */
+.ef-sida .ef-svona { margin-top: 56px; }
+.ef-sida .ef-svona h2 { font-size: clamp(22px, 18px + 1vw, 28px); line-height: 1.2; }
+.ef-svona ol { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 28px; }
+@media (min-width: 640px) { .ef-svona ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 24px; } }
+@media (min-width: 1000px) { .ef-svona ol { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ef-svona h3 { margin-top: 14px; font-size: 18px; line-height: 1.3; }
+.ef-svona li > p { margin-top: 4px; font-size: 16px; line-height: 1.55; color: var(--soft); }
+
+.ef-svona__mynd {
+  display: flex; flex-direction: column; justify-content: center; gap: 8px;
+  height: 148px; padding: 16px; border: 1px solid var(--ef-lina, rgba(28, 48, 80, .12)); border-radius: 12px; background: #fff; overflow: hidden;
+}
+/* talblöðrur (skref 1 og 4) */
+.ef-bolla { margin: 0; max-width: 85%; padding: 8px 12px; border-radius: 12px; font: 400 15px/1.35 var(--f-body); }
+.ef-bolla--theirra { align-self: flex-start; background: #eef1f5; color: var(--ink); border-bottom-left-radius: 4px; }
+.ef-bolla--thin { align-self: flex-end; background: var(--acc); color: #fff; border-bottom-right-radius: 4px; }
+/* listi með yfirstrikuðum verkum (skref 2) */
+.ef-mlisti__lina { display: flex; align-items: center; gap: 10px; margin: 0; padding: 6px 0; border-bottom: 1px solid var(--ef-lina, rgba(28, 48, 80, .12)); font: 400 15px/1.3 var(--f-body); color: var(--ink); }
+.ef-mlisti__lina:last-child { border-bottom: 0; }
+.ef-mlisti__lina.is-buid s { color: var(--soft); text-decoration-thickness: 1px; }
+.ef-hak { flex: none; width: 18px; height: 18px; color: var(--acc); }
+.ef-hak--tomt { border: 1.5px solid rgba(28, 48, 80, .3); border-radius: 4px; width: 16px; height: 16px; }
+/* tengdir kassar (skref 3) */
+.ef-svona__mynd--flaedi { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; align-content: center; gap: 14px 30px; }
+.ef-flaedi__kassi { position: relative; padding: 7px 10px; border: 1px solid var(--acc); border-radius: 8px; font: 500 15px/1.2 var(--f-body); color: var(--ink); background: #fff; }
+.ef-flaedi__kassi:nth-child(odd)::after {
+  content: ""; position: absolute; right: -24px; top: 50%; width: 18px; height: 1px; background: var(--acc);
+}
+.ef-flaedi__kassi:nth-child(odd)::before {
+  content: ""; position: absolute; right: -24px; top: calc(50% - 3px); width: 6px; height: 6px; border-top: 1px solid var(--acc); border-right: 1px solid var(--acc); transform: rotate(45deg);
+}
+/* sími með stuttu spjalli (skref 4) */
+.ef-svona__mynd--simi { align-items: center; padding: 12px 16px 0; justify-content: flex-end; }
+.ef-simi { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; width: min(250px, 100%); height: 100%; padding: 18px 12px 14px; border: 1.5px solid rgba(28, 48, 80, .25); border-bottom: 0; border-radius: 22px 22px 0 0; }
+.ef-simi .ef-bolla { max-width: 92%; }
+
+/* Mjúk innkoma, bara ef JavaScript og hreyfing eru leyfð */
+.ef-fade .ef-svona li { opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
+.ef-fade .ef-svona li.is-synilegt { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .ef-fade .ef-svona li { opacity: 1; transform: none; transition: none; } }
+
+/* Lóðrétt myndband (9:16), falið þar til skrá er til */
+.ef-myndband { margin: 40px auto 0; max-width: 360px; }
+.ef-myndband[hidden] { display: none; }
+.ef-myndband video { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 12px; background: #e9edf2; }

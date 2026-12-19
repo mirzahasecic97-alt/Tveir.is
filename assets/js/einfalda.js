@@ -934,6 +934,35 @@
     stadur.appendChild(h('button', { type: 'button', 'class': 'btn btn--lg btn--ghost', 'data-ef': 'sja-aftur', texti: T(ORD.sjaAftur) }));
   })();
 
+  /* Svona gerum við þetta: mjúk innkoma þegar skrefin birtast (ekki ef fólk vill minni hreyfingu) */
+  (function () {
+    var skref = Array.prototype.slice.call(document.querySelectorAll('.ef-svona li'));
+    if (!skref.length || kyrrt || !('IntersectionObserver' in window)) return;
+    document.documentElement.classList.add('ef-fade');
+    var io = new IntersectionObserver(function (faerslur) {
+      faerslur.forEach(function (f) { if (f.isIntersecting) { f.target.classList.add('is-synilegt'); io.unobserve(f.target); } });
+    }, { rootMargin: '0px 0px -10% 0px' });
+    skref.forEach(function (li) { io.observe(li); });
+    /* Öryggi: ekkert má haldast ósýnilegt ef observerinn svarar ekki */
+    setTimeout(function () { skref.forEach(function (li) { li.classList.add('is-synilegt'); }); }, 2500);
+  })();
+
+  /* Myndband: plássið birtist bara ef skráin er til á vefnum */
+  (function () {
+    var svaedi = document.querySelector('[data-ef-myndband]');
+    if (!svaedi || !window.fetch) return;
+    var slod = svaedi.getAttribute('data-src');
+    fetch(slod, { method: 'HEAD' }).then(function (svar) {
+      var gerd = svar.headers.get('content-type') || '';
+      if (!svar.ok || gerd.indexOf('video') !== 0) return;
+      var v = svaedi.querySelector('video');
+      v.setAttribute('poster', svaedi.getAttribute('data-poster'));
+      v.setAttribute('src', slod);
+      v.muted = true;
+      svaedi.hidden = false;
+    }).catch(function () { /* engin skrá: plássið helst falið */ });
+  })();
+
   /* IS/EN rofinn (main.js) breytir lang á <html>: teikna það sem sést aftur á nýja málinu */
   new MutationObserver(function () {
     if (st.i === -2) tengilidurSkref(false);
