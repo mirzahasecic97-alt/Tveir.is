@@ -309,3 +309,103 @@
   .site-head, .site-foot, .ef-lok__takkar, .ef-form-svid, .skip-link, .ef-stjorn { display: none !important; }
   .ef-kort, .ef-lok, .ef-yfirlit { break-inside: avoid; }
 }
+
+
+/* ==========================================================================
+   Hreint útlit (einfalda og /bs/): ljós grunnur, flatir takkar, þunnur haus.
+   Síðan hleður ekki glans- og þemalögunum, svo þetta er allt útlitið.
+   ========================================================================== */
+:root { --acc: #2f62b8; --acc-hover: #24508f; --accs: #eef3fb; --soft: #55657d; --bg: #fafbfc; }
+html, body.ef-sida { background: #fafbfc; }
+body.ef-sida { color: var(--ink); }
+
+/* Þunnur haus: merki, IS/EN og einn tengill */
+.ef-haus { background: #fff; border-bottom: 1px solid var(--ef-lina, rgba(28, 48, 80, .12)); }
+.ef-haus__inn { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
+.ef-haus__logo { display: inline-flex; align-items: center; min-height: 44px; }
+.ef-haus__logo img { height: 18px; width: auto; }
+.ef-haus__haegri { display: flex; align-items: center; gap: 14px; }
+.ef-haus__tengill { display: inline-flex; align-items: center; min-height: 44px; font: 500 15px/1 var(--f-body); color: var(--ink); text-decoration: none; }
+.ef-haus__tengill:hover { color: var(--acc); }
+.ef-sida .langsw { background: transparent; box-shadow: none; border: 1px solid rgba(28, 48, 80, .15); padding: 2px; border-radius: 8px; }
+.ef-sida .langsw__btn { min-height: 36px; min-width: 40px; padding: 0 8px; border-radius: 6px; font: 500 15px/1 var(--f-body); box-shadow: none; }
+.ef-sida .langsw__btn.is-on { background: var(--ink); color: #fff; }
+
+/* Flatir takkar: einn litur, engir skuggar */
+.ef-sida .btn { box-shadow: none; border-radius: 10px; background: var(--acc); border: 1px solid var(--acc); color: #fff; font-weight: 500; transform: none; }
+.ef-sida .btn:hover { background: var(--acc-hover); border-color: var(--acc-hover); }
+.ef-sida .btn--lg { min-height: 52px; padding: 14px 28px; font-size: 16px; }
+.ef-sida .btn--ghost { background: transparent; color: var(--ink); border: 1px solid rgba(28, 48, 80, .3); }
+.ef-sida .btn--ghost:hover { background: #f0f3f7; color: var(--ink); border-color: rgba(28, 48, 80, .45); }
+.ef-sida .btn[disabled], .ef-sida .ef-stjorn .btn[disabled] { background: #dfe4ea; border-color: #dfe4ea; color: #6b7787; opacity: 1; cursor: not-allowed; }
+
+/* Upphafið: fyrirsögn, ein lína, takki og trygging */
+.ef-sida .ef { padding: 28px 0 64px; }
+.ef-sida .ef-hetja h1 { margin-top: 0; font-size: clamp(30px, 22px + 2vw, 46px); line-height: 1.12; letter-spacing: -.02em; max-width: 16em; }
+.ef-sida .ef-byrja-texti { margin-top: 16px; font: 500 16px/1.45 var(--f-body); color: var(--ink); }
+.ef-sida .ef-hetja .hero-ctas { margin-top: 12px; }
+.ef-sida .ef-trygging-lina { margin-top: 12px; font-size: 15px; line-height: 1.5; color: var(--soft); }
+.ef-sida .ef-kvold { border-radius: 12px; box-shadow: none; }
+
+/* Jöfn bil milli hluta, tvær textastærðir (16 og 15) */
+.ef-sida .ef-pepp, .ef-sida .ef-sogur, .ef-sida .ef-pakkar { margin-top: 56px; }
+.ef-sida .ef-pepp { padding-top: 32px; }
+.ef-sida .ef-pepp h2, .ef-sida .ef-sogur h2, .ef-sida .ef-pakkar h2 { font-size: clamp(22px, 18px + 1vw, 28px); line-height: 1.2; }
+.ef-sida .ef-pepp p { font-size: 16px; line-height: 1.6; margin-top: 10px; }
+.ef-sida .ef-loford { font-weight: 400; }
+.ef-sida .ef-sogur li, .ef-sida .ef-pakkar li { border-radius: 12px; padding: 18px; }
+.ef-sida .ef-saga__hver { font: 600 15px/1.3 var(--f-body); }
+.ef-sida .ef-saga__texti { font-size: 16px; line-height: 1.6; }
+.ef-sida .ef-pakkar p { font-size: 16px; }
+.ef-sida .ef-byrjun__lok { margin-top: 56px; }
+
+/* Spurningarnar: þunn framvinda, þéttar raðir */
+.ef-sida .ef-framvinda__lina { height: 3px; }
+.ef-sida .ef-framvinda__tala { font-size: 15px; }
+.ef-sida .ef-spurning { margin-top: 20px; }
+.ef-sida .ef-spurning h1 { font-size: clamp(22px, 19px + .9vw, 28px); line-height: 1.25; }
+.ef-sida .ef-spurning .ef-hjalp { font-size: 15px; margin-top: 6px; }
+.ef-sida .ef-valkostir { margin-top: 18px; gap: 8px; }
+.ef-sida .ef-val { min-height: 52px; padding: 12px 14px; border-radius: 10px; gap: 12px; font-size: 16px; box-shadow: none; }
+.ef-sida .ef-val small { font-size: 15px; margin-top: 2px; }
+.ef-sida .ef-val__merki { width: 20px; height: 20px; }
+.ef-sida .ef-timar { margin-top: 16px; }
+.ef-sida .ef-timar__rod { padding: 14px 0; }
+.ef-sida .ef-timar__eining { font-size: 15px; }
+.ef-sida .ef-flis { min-height: 44px; padding: 10px 14px; font-size: 16px; }
+.ef-sida .ef-textasvar, .ef-sida .ef-auka input, .ef-sida .ef-form input, .ef-sida .ef-form textarea { font-size: 16px; }
+.ef-sida .ef-auka { font-size: 15px; }
+.ef-sida .ef-form label { font-size: 15px; }
+.ef-sida .ef-smatt { font-size: 15px; }
+
+/* Neðsta stikan á síma: flöt, alltaf hvít, virðir öryggissvæði iPhone */
+@media (max-width: 760px) {
+  .ef-sida .ef-stjorn--quiz { background: #fff; padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .ef-sida .ef-stjorn--quiz .btn { min-height: 48px; }
+}
+
+/* Niðurstaðan: læsileg á síma */
+.ef-sida .ef-plan__haus h1 { font-size: clamp(26px, 20px + 1.8vw, 40px); line-height: 1.15; }
+.ef-sida .ef-plan__undir { margin-top: 36px; font-size: clamp(20px, 17px + .9vw, 26px); }
+.ef-sida .ef-skyrsla__atridi { padding: 16px 0; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; }
+.ef-sida .ef-skyrsla__nr { width: 28px; height: 28px; font-size: 15px; border-width: 1px; }
+.ef-sida .ef-skyrsla h3 { font-size: 17px; padding-top: 3px; }
+.ef-sida .ef-skyrsla p { font-size: 16px; }
+.ef-sida .ef-skyrsla .ef-skyrsla__timi { font-size: 15px; }
+.ef-sida .ef-tillogur h3 { font-size: 17px; }
+.ef-sida .ef-tillogur h2, .ef-sida .ef-trygging h2 { font-size: 20px; }
+
+/* Lárétt á síma (667x375): minni efri bil */
+@media (max-height: 480px) and (orientation: landscape) {
+  .ef-sida .ef { padding-top: 16px; }
+  .ef-sida .ef-hetja h1 { font-size: 28px; }
+}
+
+/* Fóturinn og hjálpartenglar í læsilegri stærð */
+.ef-sida .site-foot, .ef-sida .site-foot a, .ef-sida .site-foot span, .ef-sida .site-foot div { font-size: 15px; }
+.ef-sida .site-foot a { display: inline-flex; align-items: center; min-height: 44px; }
+.ef-sida .skip-link { font-size: 15px; }
+/* Fyrirsögnin á mjóum símum: fylgir breiddinni svo hún haldist í þremur línum */
+@media (max-width: 429px) {
+  .ef-sida .ef-hetja h1 { font-size: 7.7vw; }
+}

@@ -38,13 +38,13 @@
     ['reikningar', { is: 'Senda reikninga', en: 'Sending invoices', bs: 'Slanje računa' }, null, R],
     ['innheimta', { is: 'Elta greiðslur', en: 'Chasing payments', bs: 'Naplata neplaćenih računa' }, null, R],
     ['tilbod', { is: 'Gera tilboð', en: 'Writing quotes', bs: 'Pisanje ponuda' }, null, R],
-    ['bokanir', { is: 'Bókanir og tímar', en: 'Bookings and appointments', bs: 'Rezervacije i termini' }, { is: 'Finna lausa tíma, færa og minna á', en: 'Finding free slots, rescheduling, sending reminders', bs: 'Traženje slobodnih termina, pomjeranje, podsjetnici' }, R],
-    ['spurningar', { is: 'Svara sömu spurningunum', en: 'Answering the same questions', bs: 'Odgovaranje na ista pitanja' }, { is: 'Verð, opnunartími, lausir tímar', en: 'Prices, opening hours, availability', bs: 'Cijene, radno vrijeme, slobodni termini' }, R],
+    ['bokanir', { is: 'Bókanir og tímar', en: 'Bookings and appointments', bs: 'Rezervacije i termini' }, null, R],
+    ['spurningar', { is: 'Svara sömu spurningunum', en: 'Answering the same questions', bs: 'Odgovaranje na ista pitanja' }, null, R],
     ['postur', { is: 'Tölvupósturinn', en: 'Email', bs: 'Mailovi' }, null, RF],
     ['samfelag', { is: 'Færslur á samfélagsmiðla', en: 'Social media posts', bs: 'Objave na društvenim mrežama' }, null, RF],
     ['vaktir', { is: 'Vaktir og skipulag starfsfólks', en: 'Staff schedules and shifts', bs: 'Smjene i raspored radnika' }, null, R],
     ['bokhald', { is: 'Kvittanir og bókhald', en: 'Receipts and bookkeeping', bs: 'Priznanice i knjigovodstvo' }, null, R],
-    ['yfirlit', { is: 'Tölur og yfirlit', en: 'Numbers and reports', bs: 'Brojke i izvještaji' }, { is: 'Hvernig gengur og hvað seldist', en: 'How things are going and what sold', bs: 'Kako ide i šta se prodalo' }, R],
+    ['yfirlit', { is: 'Tölur og yfirlit', en: 'Numbers and reports', bs: 'Brojke i izvještaji' }, null, R],
     ['dagatal', { is: 'Dagatal og skipulag fjölskyldunnar', en: 'Family calendar and planning', bs: 'Porodični kalendar i planiranje' }, null, F],
     ['heimili', { is: 'Reikningar og pappírsvinna heimilisins', en: 'Household bills and paperwork', bs: 'Kućni računi i papirologija' }, null, F],
     ['innkaup', { is: 'Matarplan og innkaup', en: 'Meal planning and shopping', bs: 'Plan obroka i kupovina' }, null, F],
@@ -96,32 +96,22 @@
     { id: 'put', gerd: 'einn', synd: function (s) { return !s.putFast; },
       texti: { is: 'Hvað á best við um þig?', en: 'Which fits you best?', bs: 'Šta te najbolje opisuje?' },
       valkostir: [
-        ['rekstur', { is: 'Ég er með rekstur', en: 'I run a business', bs: 'Imam svoju firmu' }, { is: 'Og vil fá tímann minn til baka', en: 'And want my time back', bs: 'I želim dobiti nazad svoje vrijeme' }],
-        ['fritimi', { is: 'Mig langar í meiri frítíma', en: 'I want more free time', bs: 'Želim više slobodnog vremena' }, { is: 'Minna stúss heima eða í vinnunni', en: 'Less hassle at home or at work', bs: 'Manje obaveza kod kuće ili na poslu' }],
-        ['stofna', { is: 'Mig langar að stofna fyrirtæki', en: 'I want to start a business', bs: 'Želim otvoriti svoju firmu' }, { is: 'Og ná fyrstu sölunni', en: 'And make my first sale', bs: 'I doći do prve prodaje' }]
+        ['rekstur', { is: 'Ég er með rekstur', en: 'I run a business', bs: 'Imam svoju firmu' }],
+        ['fritimi', { is: 'Mig langar í meiri frítíma', en: 'I want more free time', bs: 'Želim više slobodnog vremena' }],
+        ['stofna', { is: 'Mig langar að stofna fyrirtæki', en: 'I want to start a business', bs: 'Želim otvoriti svoju firmu' }]
       ] },
 
     /* --- Rekstur --- */
     { id: 'rekstur', gerd: 'einn', synd: a(R),
       texti: { is: 'Hvernig rekstur ert þú með?', en: 'What kind of business do you run?', bs: 'Kakvu firmu imaš?' },
       valkostir: [
-        ['thjonusta', { is: 'Þjónusta við fólk', en: 'Personal services', bs: 'Lične usluge' }, { is: 'Hárgreiðsla, snyrting, þjálfun, heilsa', en: 'Hair, beauty, training, health', bs: 'Frizerski salon, kozmetika, treninzi, zdravlje' }],
-        ['idnadur', { is: 'Iðnaður eða verktaka', en: 'Trades or contracting', bs: 'Zanat ili građevina' }, { is: 'Smiðir, píparar, rafvirkjar, þrif', en: 'Carpenters, plumbers, electricians, cleaners', bs: 'Stolari, vodoinstalateri, električari, čišćenje' }],
+        ['thjonusta', { is: 'Þjónusta við fólk', en: 'Personal services', bs: 'Lične usluge' }],
+        ['idnadur', { is: 'Iðnaður eða verktaka', en: 'Trades or contracting', bs: 'Zanat ili građevina' }],
         ['verslun', { is: 'Verslun eða netverslun', en: 'Shop or online shop', bs: 'Trgovina ili online shop' }],
         ['veitingar', { is: 'Veitingar eða kaffihús', en: 'Restaurant or café', bs: 'Restoran ili kafić' }],
-        ['radgjof', { is: 'Ráðgjöf eða sérfræðiþjónusta', en: 'Consulting or professional services', bs: 'Savjetovanje ili stručne usluge' }, { is: 'Bókhald, lögfræði, hönnun, markaðsmál', en: 'Accounting, law, design, marketing', bs: 'Računovodstvo, pravo, dizajn, marketing' }],
+        ['radgjof', { is: 'Ráðgjöf eða sérfræðiþjónusta', en: 'Consulting or professional services', bs: 'Savjetovanje ili stručne usluge' }],
         ['annad', { is: 'Eitthvað annað', en: 'Something else', bs: 'Nešto drugo' }]
       ] },
-    { id: 'folk', gerd: 'einn', synd: a(R),
-      texti: { is: 'Hvað eruð þið mörg í rekstrinum?', en: 'How many people work in the business?', bs: 'Koliko vas radi u firmi?' },
-      valkostir: [
-        ['eg', { is: 'Bara ég', en: 'Just me', bs: 'Samo ja' }],
-        ['2-5', { is: '2 til 5', en: '2 to 5', bs: '2 do 5' }],
-        ['6-15', { is: '6 til 15', en: '6 to 15', bs: '6 do 15' }],
-        ['16+', { is: 'Fleiri en 15', en: 'More than 15', bs: 'Više od 15' }]
-      ] },
-
-    /* --- Rekstur og frítími --- */
     { id: 'verk', gerd: 'fleiri', synd: a(RF),
       texti: { is: 'Hvaða verk taka kvöldin frá þér?', en: 'Which tasks take up your evenings?', bs: 'Koji poslovi ti uzimaju večeri?' },
       hjalp: { is: 'Veldu allt sem á við. Verkin sem bíða þegar deginum ætti að vera lokið.', en: 'Pick all that apply. The tasks still waiting when the day should be over.', bs: 'Izaberi sve što se odnosi na tebe. Poslovi koji čekaju kad bi dan već trebao biti gotov.' },
@@ -129,26 +119,6 @@
     { id: 'klst', gerd: 'timar', synd: a(RF),
       texti: { is: 'Hvað fer langur tími í hvert verk á viku?', en: 'How many hours a week does each task take?', bs: 'Koliko sati sedmično ti uzima svaki posao?' },
       hjalp: { is: 'Gróft mat dugar. Við notum bara þínar tölur, ekkert annað.', en: 'A rough guess is fine. We only use your numbers, nothing else.', bs: 'Okvirno je dovoljno. Koristimo samo tvoje brojke, ništa drugo.' } },
-    { id: 'hvenaer', gerd: 'einn', synd: a(RF),
-      texti: { is: 'Hvenær vinnur þú þessi verk oftast?', en: 'When do you usually do these tasks?', bs: 'Kada najčešće radiš te poslove?' },
-      valkostir: [
-        ['kvold', { is: 'Á kvöldin', en: 'In the evening', bs: 'Navečer' }],
-        ['helgar', { is: 'Um helgar', en: 'At the weekend', bs: 'Vikendom' }],
-        ['morgnar', { is: 'Snemma á morgnana', en: 'Early in the morning', bs: 'Rano ujutro' }],
-        ['daginn', { is: 'Inn á milli á daginn', en: 'Here and there during the day', bs: 'Usput, tokom dana' }],
-        ['alltaf', { is: 'Smá í einu, alla daga', en: 'A little every day', bs: 'Pomalo svaki dan' }]
-      ] },
-    { id: 'samband', gerd: 'fleiri', synd: a(R),
-      texti: { is: 'Hvernig hafa viðskiptavinir samband við þig?', en: 'How do customers get in touch with you?', bs: 'Kako te mušterije kontaktiraju?' },
-      hjalp: VELDU_ALLT,
-      valkostir: [
-        ['simi', { is: 'Hringja', en: 'Phone calls', bs: 'Telefonom' }],
-        ['sms', { is: 'SMS', en: 'Text messages', bs: 'SMS porukom' }],
-        ['postur', { is: 'Tölvupóstur', en: 'Email', bs: 'Mailom' }],
-        ['meta', { is: 'Messenger eða Instagram', en: 'Messenger or Instagram', bs: 'Preko Messengera ili Instagrama' }],
-        ['vefur', { is: 'Í gegnum vefsíðuna', en: 'Through the website', bs: 'Preko web stranice' }],
-        ['koma', { is: 'Koma við', en: 'In person', bs: 'Lično' }]
-      ] },
     { id: 'tol', gerd: 'fleiri', eitt: 'ekkert', synd: a(R),
       texti: { is: 'Hvaða kerfi og forrit notar þú í dag?', en: 'Which tools and systems do you use today?', bs: 'Koje sisteme i programe danas koristiš?' },
       hjalp: { is: 'Veldu allt sem á við. Þá vitum við hvað er til staðar áður en við svörum þér.', en: 'Pick all that apply. That way we know your setup before we reply.', bs: 'Izaberi sve što koristiš. Tako znamo šta već imaš prije nego što ti odgovorimo.' },
@@ -170,13 +140,6 @@
       texti: { is: 'Hvað notar þú í dag til að halda utan um hlutina?', en: 'What do you use today to keep track of things?', bs: 'Šta danas koristiš da sve držiš pod kontrolom?' },
       hjalp: VELDU_ALLT,
       valkostir: TOL_FRI },
-    { id: 'gervi', gerd: 'einn', synd: a(RF),
-      texti: { is: 'Hefur þú prófað gervigreind, eins og ChatGPT eða Claude?', en: 'Have you tried AI, like ChatGPT or Claude?', bs: 'Koristiš li vještačku inteligenciju, kao ChatGPT ili Claude?' },
-      valkostir: [
-        ['aldrei', { is: 'Aldrei', en: 'Never', bs: 'Nikad' }],
-        ['sma', { is: 'Prófað smá', en: 'Tried it a little', bs: 'Malo, tu i tamo' }],
-        ['oft', { is: 'Nota hana reglulega', en: 'I use it regularly', bs: 'Redovno' }]
-      ] },
     { id: 'markmid', gerd: 'fleiri', synd: a(RF),
       texti: { is: 'Hvað myndir þú gera við tímann sem losnar?', en: 'What would you do with the time you get back?', bs: 'Šta želiš raditi s vremenom koje se oslobodi?' },
       hjalp: { is: 'Veldu allt sem á við. Þetta er það sem skiptir máli.', en: 'Pick all that apply. This is what matters.', bs: 'Izaberi sve što se odnosi na tebe. To je ono što je važno.' },
@@ -185,15 +148,9 @@
         ['aefingar', { is: 'Mæta á æfingar og leiki barnanna', en: 'Be at my kids’ practices and games', bs: 'Ići djeci na treninge i utakmice' }],
         ['heima', { is: 'Vinna meira heima', en: 'Work from home more', bs: 'Više raditi od kuće' }],
         ['hvild', { is: 'Hvílast og hreyfa mig', en: 'Rest and exercise', bs: 'Odmarati se i vježbati' }],
-        ['vaxa', { is: 'Byggja reksturinn upp', en: 'Grow the business', bs: 'Razvijati firmu' }, { is: 'Í stað þess að sitja yfir pappírsvinnu', en: 'Instead of being buried in paperwork', bs: 'Umjesto sjedenja nad papirima' }, R],
+        ['vaxa', { is: 'Byggja reksturinn upp', en: 'Grow the business', bs: 'Razvijati firmu' }, null, R],
         ['annad', { is: 'Sinna öðru sem skiptir mig máli', en: 'Do other things that matter to me', bs: 'Baviti se drugim stvarima koje su mi važne' }]
       ] },
-    { id: 'ord', gerd: 'texti', synd: a(RF),
-      texti: { is: 'Ef þú gætir losnað við eitt verk strax á morgun, hvað væri það?', en: 'If you could get rid of one task tomorrow, what would it be?', bs: 'Da se već sutra možeš riješiti jednog posla, koji bi to bio?' },
-      hjalp: { is: 'Valfrjálst. Skrifaðu það eins og þú myndir segja það.', en: 'Optional. Write it the way you would say it.', bs: 'Nije obavezno. Napiši to svojim riječima.' },
-      ph: { is: 'Til dæmis: að elta greiðslur um mánaðamót', en: 'For example: chasing payments at the end of the month', bs: 'Na primjer: naplata računa krajem mjeseca' } },
-
-    /* --- Stofna fyrirtæki: Leiðin að fyrstu sölunni --- */
     { id: 'hugmynd', gerd: 'einn', synd: a(S),
       texti: { is: 'Ertu með hugmynd?', en: 'Do you have an idea?', bs: 'Imaš li ideju?' },
       valkostir: [
@@ -222,13 +179,6 @@
         ['5-10', { is: '5 til 10', en: '5 to 10', bs: '5 do 10' }],
         ['10-20', { is: '10 til 20', en: '10 to 20', bs: '10 do 20' }],
         ['20+', { is: 'Meira en 20', en: 'Over 20', bs: 'Više od 20' }]
-      ] },
-    { id: 'selt', gerd: 'einn', synd: a(S),
-      texti: { is: 'Hefur þú selt eitthvað áður?', en: 'Have you sold anything before?', bs: 'Imaš li iskustva s prodajom?' },
-      valkostir: [
-        ['oft', { is: 'Já, oft', en: 'Yes, often', bs: 'Da, dosta' }],
-        ['stundum', { is: 'Já, einu sinni eða tvisvar', en: 'Yes, once or twice', bs: 'Malo, jednom ili dvaput' }],
-        ['aldrei', { is: 'Nei, aldrei', en: 'No, never', bs: 'Ne, nimalo' }]
       ] },
     { id: 'kaupandi', gerd: 'einn', synd: a(S),
       texti: { is: 'Hverjir yrðu viðskiptavinirnir?', en: 'Who would your customers be?', bs: 'Ko bi bili tvoji kupci?' },
@@ -286,7 +236,7 @@
     innkaup: { t: { is: 'Matarplan og innkaupalisti á nokkrum mínútum', en: 'A meal plan and shopping list in minutes', bs: 'Plan obroka i spisak za kupovinu za par minuta' },
       f: { is: 'Gervigreindin setur saman vikuplan og innkaupalista. Þú þarft bara að versla.', en: 'AI makes the weekly meal plan and the shopping list. You just do the shopping.', bs: 'Vještačka inteligencija napravi sedmični plan i spisak, a ti samo odeš u nabavku.' } },
     vinna: { t: { is: 'Endurteknu verkin í vinnunni sjá um sig sjálf', en: 'Repetitive work tasks made simple', bs: 'Poslovi koji se ponavljaju, pojednostavljeni' },
-      f: { is: 'Við finnum verkin sem endurtaka sig og látum tölvuna sjá um þau.', en: 'We find the tasks that repeat and let the computer handle them.', bs: 'Pronađemo poslove koji se ponavljaju i prepustimo ih računaru.' } }
+      f: { is: 'Við finnum verkin sem endurtaka sig og látum þau gerast sjálfkrafa.', en: 'We find the tasks that repeat and make them happen automatically.', bs: 'Pronađemo poslove koji se ponavljaju i učinimo da se dešavaju automatski.' } }
   };
   var GERVI_RAD = { t: { is: 'Gervigreind sem aðstoðarmaður', en: 'AI as your assistant', bs: 'Vještačka inteligencija kao asistent' },
     f: { is: 'Við kennum þér að nota hana í daglegu lífi, skref fyrir skref.', en: 'We teach you to use it day to day, step by step.', bs: 'Naučimo te da je koristiš svaki dan, korak po korak.' } };
@@ -437,7 +387,7 @@
       h('div', { 'class': 'ef-framvinda__lina', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(alls), 'aria-valuenow': String(nr), 'aria-label': T(ORD.framvinda) }, [
         h('i', { style: 'width:' + Math.round((nr / alls) * 100) + '%' })
       ]),
-      h('span', { 'class': 'ef-framvinda__tala', texti: (st.svor.put ? nr + T(ORD.af) + alls : String(nr)) })
+      h('span', { 'class': 'ef-framvinda__tala', texti: (st.svor.put ? nr + '/' + alls : String(nr)) })
     ]);
   }
   function fyrsta() { for (var j = 0; j < SPURNINGAR.length; j++) if (synileg(j)) return j; return 0; }
