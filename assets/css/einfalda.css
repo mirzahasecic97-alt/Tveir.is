@@ -454,7 +454,3 @@ body.ef-sida { color: var(--ink); }
 .ef-fade .ef-svona li.is-synilegt { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .ef-fade .ef-svona li { opacity: 1; transform: none; transition: none; } }
 
-/* Lóðrétt myndband (9:16), falið þar til skrá er til */
-.ef-myndband { margin: 40px auto 0; max-width: 360px; }
-.ef-myndband[hidden] { display: none; }
-.ef-myndband video { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 12px; background: #e9edf2; }
