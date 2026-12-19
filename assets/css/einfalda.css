@@ -454,3 +454,106 @@ body.ef-sida { color: var(--ink); }
 .ef-fade .ef-svona li.is-synilegt { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .ef-fade .ef-svona li { opacity: 1; transform: none; transition: none; } }
 
+
+/* ==========================================================================
+   Léttur glerblær: rólegur bakgrunnur og glerfletir sem standa út.
+   Bakgrunnurinn er mjúkir litahringir (ekkert blur filter, létt fyrir síma).
+   Raunverulegt gler (backdrop-filter) bara á fáum stórum flötum.
+   ========================================================================== */
+html { background: #f6f8fb; }
+body.ef-sida { background: transparent; position: relative; }
+body.ef-sida::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(42% 32% at 12% 8%, rgba(47, 98, 184, .22), transparent 70%),
+    radial-gradient(38% 30% at 92% 32%, rgba(84, 196, 186, .20), transparent 70%),
+    radial-gradient(46% 34% at 45% 96%, rgba(150, 132, 226, .18), transparent 72%),
+    #f6f8fb;
+}
+
+/* Glerflötur */
+.ef-sida .ef-haus,
+.ef-sida .ef-hetja__texti,
+.ef-sida .ef-kvold,
+.ef-sida .ef-svona li,
+.ef-sida .ef-sogur li,
+.ef-sida .ef-pakkar li,
+.ef-sida .ef-skyrsla,
+.ef-sida .ef-tillogur ul,
+.ef-sida .ef-trygging,
+.ef-sida .ef-stjorn--quiz {
+  background: rgba(255, 255, 255, .62);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, .7);
+  box-shadow: 0 8px 32px rgba(31, 60, 120, .10);
+}
+.ef-sida .ef-haus { border-width: 0 0 1px; border-bottom-color: rgba(255, 255, 255, .75); box-shadow: 0 4px 20px rgba(31, 60, 120, .06); }
+
+/* Upphafið sem glerspjald */
+.ef-sida .ef-hetja__texti { padding: 22px 20px; border-radius: 20px; }
+.ef-sida .ef { padding-top: 20px; }
+.ef-sida .ef-kvold { border-radius: 18px; }
+
+/* Skrefin, sögurnar og pakkarnir */
+.ef-sida .ef-svona li { padding: 14px; border-radius: 18px; }
+.ef-sida .ef-svona__mynd { background: rgba(255, 255, 255, .7); border: 1px solid rgba(28, 48, 80, .08); border-radius: 12px; }
+.ef-sida .ef-svona h3 { margin-top: 12px; }
+.ef-sida .ef-sogur li, .ef-sida .ef-pakkar li { border-radius: 18px; }
+
+/* Niðurstaðan: listinn og tillögurnar á gleri */
+.ef-sida .ef-skyrsla { padding: 4px 18px; border-radius: 18px; border-top: 1px solid rgba(255, 255, 255, .7); }
+.ef-sida .ef-skyrsla__atridi:last-child { border-bottom: 0; }
+.ef-sida .ef-tillogur ul { padding: 0 18px; border-radius: 18px; border-top: 1px solid rgba(255, 255, 255, .7); }
+.ef-sida .ef-tillogur li:last-child { border-bottom: 0; }
+.ef-sida .ef-trygging { padding: 18px; border-radius: 18px; }
+
+/* Svarraðir: glerútlit án blur svo langir listar haldist mjúkir á síma */
+.ef-sida .ef-val, .ef-sida .ef-flis {
+  background: rgba(255, 255, 255, .74);
+  border: 1px solid rgba(255, 255, 255, .85);
+  box-shadow: 0 2px 10px rgba(31, 60, 120, .07);
+}
+.ef-sida .ef-val { border-radius: 14px; }
+.ef-sida .ef-val:hover, .ef-sida .ef-flis:hover { border-color: rgba(47, 98, 184, .45); }
+.ef-sida .ef-val[aria-pressed="true"] { background: rgba(47, 98, 184, .10); border: 1.5px solid var(--acc); box-shadow: 0 4px 14px rgba(47, 98, 184, .16); }
+.ef-sida .ef-flis[aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: #fff; }
+.ef-sida .ef-timar__rod { border-bottom-color: rgba(28, 48, 80, .08); }
+
+/* Neðsta stikan á gleri */
+@media (max-width: 760px) {
+  .ef-sida .ef-stjorn--quiz { background: rgba(255, 255, 255, .72); border-width: 1px 0 0; border-top-color: rgba(255, 255, 255, .8); box-shadow: 0 -6px 24px rgba(31, 60, 120, .08); }
+}
+
+/* Takkar sem standa út: fylltur blár með mildum gljáa */
+.ef-sida .btn:not(.btn--ghost):not([disabled]) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 55%), var(--acc);
+  box-shadow: 0 6px 18px rgba(47, 98, 184, .28);
+  transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+.ef-sida .btn:not(.btn--ghost):not([disabled]):hover { background-color: var(--acc-hover); transform: translateY(-1px); box-shadow: 0 10px 24px rgba(47, 98, 184, .32); }
+.ef-sida .btn:not(.btn--ghost):not([disabled]):active { transform: translateY(0); box-shadow: 0 4px 12px rgba(47, 98, 184, .26); }
+.ef-sida .btn--ghost { background: rgba(255, 255, 255, .6); border-color: rgba(47, 98, 184, .35); }
+.ef-sida .btn--ghost:hover { background: rgba(255, 255, 255, .9); }
+
+/* Spjöldin lyftast aðeins á tölvu */
+@media (hover: hover) and (min-width: 900px) {
+  .ef-sida .ef-svona li, .ef-sida .ef-sogur li, .ef-sida .ef-pakkar li { transition: transform .2s ease, box-shadow .2s ease; }
+  .ef-sida .ef-svona li:hover, .ef-sida .ef-sogur li:hover, .ef-sida .ef-pakkar li:hover { transform: translateY(-3px); box-shadow: 0 14px 40px rgba(31, 60, 120, .14); }
+}
+
+/* Vafrar án backdrop-filter: nánast ógegnsæir fletir svo textinn haldist skýr */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ef-sida .ef-haus, .ef-sida .ef-hetja__texti, .ef-sida .ef-kvold, .ef-sida .ef-svona li, .ef-sida .ef-sogur li,
+  .ef-sida .ef-pakkar li, .ef-sida .ef-skyrsla, .ef-sida .ef-tillogur ul, .ef-sida .ef-trygging, .ef-sida .ef-stjorn--quiz { background: rgba(255, 255, 255, .95); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ef-sida .btn, .ef-sida .ef-svona li, .ef-sida .ef-sogur li, .ef-sida .ef-pakkar li { transition: none !important; transform: none !important; }
+}
+
+/* Fyrirsögnin inni í glerspjaldinu á síma: helst í þremur línum */
+@media (max-width: 429px) {
+  .ef-sida .ef-hetja__texti { padding: 20px 16px; }
+  .ef-sida .ef-hetja h1 { font-size: 7vw; }
+}
