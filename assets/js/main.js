@@ -434,11 +434,10 @@
     bakgrunnur.setAttribute('aria-label', 'Choose language');
     bakgrunnur.innerHTML =
       '<div class="malval__kassi">' +
-        '<p class="malval__titill">Veldu tungumál · Choose language · Odaberi jezik</p>' +
+        '<p class="malval__titill">Veldu tungumál · Choose language</p>' +
         '<div class="malval__takkar">' +
           '<button type="button" class="malval__takki" data-mal="is">Íslenska</button>' +
           '<button type="button" class="malval__takki" data-mal="en">English</button>' +
-          '<button type="button" class="malval__takki" data-mal="bs">Bosanski</button>' +
         '</div>' +
       '</div>';
     document.body.appendChild(bakgrunnur);
