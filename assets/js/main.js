@@ -369,7 +369,7 @@
       if (!el.hasAttribute(attr)) el.setAttribute(attr, gildi);
     }
 
-    function setja(mal) {
+    function setja(mal, muna) {
       var enska = mal === 'en';
 
       document.querySelectorAll('[data-en]').forEach(function (el) {
@@ -401,7 +401,7 @@
         b.setAttribute('aria-pressed', String(virkur));
       });
 
-      try { localStorage.setItem(LYKILL, mal); } catch (e) {}
+      if (muna !== false) { try { localStorage.setItem(LYKILL, mal); localStorage.setItem('tveir-malval', mal); } catch (e) {} }
     }
 
     takkar.forEach(function (b) {
@@ -417,11 +417,13 @@
     /* Enska er sjálfgefin. Íslenska aðeins ef gesturinn valdi hana sjálfur. */
     var valid = null;
     try { valid = localStorage.getItem(LYKILL); } catch (e) {}
-    if (valid !== 'is') setja('en');
+    if (valid !== 'is') setja('en', false);
 
     /* Fyrsta heimsókn: gesturinn velur tungumál áður en hann fer inn.
        Bosanski fer á bosnísku síðuna (/bs/). */
-    if (valid !== 'is' && valid !== 'en') malval(setja);
+    var valdi = null;
+    try { valdi = localStorage.getItem('tveir-malval'); } catch (e) {}
+    if (!valdi) malval(setja);
   }
 
   function malval(setja) {
@@ -447,7 +449,7 @@
       var t = e.target.closest('[data-mal]');
       if (!t) return;
       var mal = t.getAttribute('data-mal');
-      if (mal === 'bs') { location.href = '/bs/'; return; }
+      if (mal === 'bs') { try { localStorage.setItem('tveir-malval', 'bs'); } catch (e) {} location.href = '/bs/'; return; }
       setja(mal);
       bakgrunnur.remove();
       document.documentElement.classList.remove('malval-opid');
