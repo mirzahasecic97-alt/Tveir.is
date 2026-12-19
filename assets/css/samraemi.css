@@ -547,3 +547,11 @@ html[data-thema="naeturborg"] .vl-gler img { filter: hue-rotate(112deg) saturate
 /* KKÍ er hátt merki: fær að nýta hæðina í flísinni */
 .trust--undir .logo-chip img[src*="kki"] { max-height: 46px; }
 @media (max-width: 640px) { .trust--undir .logo-chip img[src*="kki"] { max-height: 38px; } }
+
+/* Undirlína undir fyrirsögninni á forsíðu: segir hvernig við hjálpum */
+.hero .hero__undir {
+  align-self: flex-start; text-align: left; max-width: 34ch;
+  margin: clamp(8px, 1vw, 14px) 0 0;
+  font-size: clamp(16px, 15px + .45vw, 20px); line-height: 1.4;
+  color: rgba(255, 255, 255, .9);
+}
