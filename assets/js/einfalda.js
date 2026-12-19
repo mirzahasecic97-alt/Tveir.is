@@ -62,6 +62,31 @@
   ];
   function timabil(id) { var t = TIMAR.filter(function (x) { return x[0] === id; })[0]; return t ? t[2] : null; }
 
+  /* Kerfi og forrit í dag (rekstur) og léttari útgáfa (frítími) */
+  var TOL = [
+    ['excel', { is: 'Excel eða Google Sheets', en: 'Excel or Google Sheets', bs: 'Excel ili Google Sheets' }],
+    ['blad', { is: 'Pappír, minnisbók eða í hausnum', en: 'Paper, a notebook or in my head', bs: 'Papir, sveska ili u glavi' }],
+    ['bokunarkerfi', { is: 'Skráningar- eða bókunarkerfi', en: 'Sign-up or booking system', bs: 'Sistem za prijave ili rezervacije' }, { is: 'Til dæmis Abler, Sportabler, Noona, Calendly', en: 'For example Abler, Sportabler, Noona, Calendly', bs: 'Na primjer Calendly ili Noona' }],
+    ['crm', { is: 'Viðskiptamannakerfi (CRM)', en: 'Customer system (CRM)', bs: 'Sistem za kupce (CRM)' }, { is: 'Til dæmis HubSpot, Pipedrive', en: 'For example HubSpot, Pipedrive', bs: 'Na primjer HubSpot, Pipedrive' }],
+    ['bokhaldskerfi', { is: 'Bókhaldskerfi', en: 'Accounting software', bs: 'Knjigovodstveni program' }, { is: 'Til dæmis Payday, Regla, DK', en: 'For example Payday, Regla, DK', bs: 'Za račune i knjigovodstvo' }],
+    ['greidslur', { is: 'Greiðslukerfi eða áskriftir', en: 'Payments or subscriptions', bs: 'Sistem za plaćanja ili pretplate' }],
+    ['vefsida', { is: 'Vefsíða', en: 'Website', bs: 'Web stranica' }, { is: 'Wix, Squarespace, WordPress eða annað', en: 'Wix, Squarespace, WordPress or other', bs: 'Wix, Squarespace, WordPress ili drugo' }],
+    ['postlisti', { is: 'Póstlisti eða fréttabréf', en: 'Mailing list or newsletter', bs: 'Mailing lista ili newsletter' }, { is: 'Til dæmis Mailchimp', en: 'For example Mailchimp', bs: 'Na primjer Mailchimp' }],
+    ['samfelag', { is: 'Samfélagsmiðlar', en: 'Social media', bs: 'Društvene mreže' }, { is: 'Facebook, Instagram, TikTok', en: 'Facebook, Instagram, TikTok', bs: 'Facebook, Instagram, TikTok' }],
+    ['skilabod', { is: 'Messenger, SMS eða tölvupóstur', en: 'Messenger, text or email', bs: 'Messenger, SMS ili email' }, { is: 'Til að svara fyrirspurnum', en: 'To answer enquiries', bs: 'Za odgovaranje na upite' }],
+    ['ekkert', { is: 'Ekkert kerfi', en: 'No system', bs: 'Nikakav sistem' }],
+    ['annad', { is: 'Annað', en: 'Something else', bs: 'Nešto drugo' }]
+  ];
+  var TOL_FRI = [
+    ['dagatal', { is: 'Dagatal í símanum', en: 'A calendar app', bs: 'Kalendar na telefonu' }],
+    ['excel', { is: 'Excel eða minnisforrit', en: 'Excel or a notes app', bs: 'Excel ili aplikacija za bilješke' }],
+    ['banki', { is: 'Bankaapp', en: 'A banking app', bs: 'Bankovna aplikacija' }],
+    ['postur', { is: 'Tölvupóstur', en: 'Email', bs: 'Email' }],
+    ['ekkert', { is: 'Ekkert sérstakt', en: 'Nothing in particular', bs: 'Ništa posebno' }]
+  ];
+  function hefur(listi, id) { return Array.isArray(listi) && listi.indexOf(id) > -1; }
+  function heitiAf(listi, id) { var v = listi.filter(function (x) { return x[0] === id; })[0]; return v ? v[1] : id; }
+
   var VELDU_ALLT = { is: 'Veldu allt sem á við.', en: 'Pick all that apply.', bs: 'Izaberi sve što se odnosi na tebe.' };
 
   /* ---------- Spurningarnar ----------
@@ -124,19 +149,27 @@
         ['vefur', { is: 'Í gegnum vefsíðuna', en: 'Through the website', bs: 'Preko web stranice' }],
         ['koma', { is: 'Koma við', en: 'In person', bs: 'Lično' }]
       ] },
-    { id: 'tol', gerd: 'fleiri', eitt: 'blad', synd: a(R),
-      texti: { is: 'Hvaða forrit notar þú í dag?', en: 'Which tools do you use today?', bs: 'Koje programe danas koristiš?' },
-      hjalp: { is: 'Við byggjum á því sem þú ert nú þegar með. Veldu allt sem á við.', en: 'We build on what you already have. Pick all that apply.', bs: 'Gradimo na onome što već imaš. Izaberi sve što se odnosi na tebe.' },
-      valkostir: [
-        ['google', { is: 'Gmail eða Google dagatal', en: 'Gmail or Google Calendar', bs: 'Gmail ili Google kalendar' }],
-        ['microsoft', { is: 'Outlook, Excel eða Teams', en: 'Outlook, Excel or Teams', bs: 'Outlook, Excel ili Teams' }],
-        ['bokunarkerfi', { is: 'Bókunarkerfi', en: 'A booking system', bs: 'Sistem za rezervacije' }, { is: 'Til dæmis Noona', en: 'For example, Noona', bs: 'Za termine i rezervacije' }],
-        ['bokhaldskerfi', { is: 'Bókhaldskerfi', en: 'Accounting software', bs: 'Knjigovodstveni program' }],
-        ['vefverslun', { is: 'Vefverslun', en: 'An online shop', bs: 'Online shop' }, { is: 'Shopify eða annað', en: 'Shopify or similar', bs: 'Shopify ili slično' }],
-        ['meta', { is: 'Facebook eða Instagram', en: 'Facebook or Instagram', bs: 'Facebook ili Instagram' }],
-        ['ai', { is: 'ChatGPT eða Claude', en: 'ChatGPT or Claude', bs: 'ChatGPT ili Claude' }],
-        ['blad', { is: 'Mest í höndunum', en: 'Mostly by hand', bs: 'Uglavnom ručno' }, { is: 'Blað, penni og minnið', en: 'Pen, paper and memory', bs: 'Papir, olovka i pamćenje' }]
+    { id: 'tol', gerd: 'fleiri', eitt: 'ekkert', synd: a(R),
+      texti: { is: 'Hvaða kerfi og forrit notar þú í dag?', en: 'Which tools and systems do you use today?', bs: 'Koje sisteme i programe danas koristiš?' },
+      hjalp: { is: 'Veldu allt sem á við. Þá vitum við hvað er til staðar áður en við svörum þér.', en: 'Pick all that apply. That way we know your setup before we reply.', bs: 'Izaberi sve što koristiš. Tako znamo šta već imaš prije nego što ti odgovorimo.' },
+      valkostir: TOL,
+      aukareitir: [
+        { id: 'vefsida', key: 'vefSlod', type: 'url', inputmode: 'url', label: { is: 'Slóð á vefsíðuna (valfrjálst)', en: 'Website address (optional)', bs: 'Adresa web stranice (nije obavezno)' }, ph: { is: 'til dæmis fyrirtaeki.is', en: 'for example yourbusiness.com', bs: 'na primjer tvojafirma.ba' } },
+        { id: 'annad', key: 'tolAnnad', type: 'text', label: { is: 'Hvað annað notar þú?', en: 'What else do you use?', bs: 'Šta još koristiš?' }, ph: { is: 'Nafn á kerfi eða forriti', en: 'Name of the tool or system', bs: 'Naziv sistema ili programa' } }
       ] },
+    { id: 'tolVerst', gerd: 'einn', synd: function (s) { return leid(s) === 'rekstur' && (s.tol || []).filter(function (x) { return x !== 'ekkert'; }).length > 0; },
+      texti: { is: 'Hvað af þessu tekur mestan tíma eða pirrar þig mest?', en: 'Which of these takes the most time or annoys you the most?', bs: 'Šta od ovoga ti uzima najviše vremena ili te najviše nervira?' },
+      valkostirFn: function (svor) {
+        var valid = svor.tol || [];
+        return TOL.filter(function (o) { return o[0] !== 'ekkert' && valid.indexOf(o[0]) > -1; }).map(function (o) {
+          if (o[0] === 'annad' && svor.tolAnnad) return ['annad', svor.tolAnnad];
+          return [o[0], o[1]];
+        }).concat([['ekkertSer', { is: 'Ekkert sérstakt', en: 'Nothing in particular', bs: 'Ništa posebno' }]]);
+      } },
+    { id: 'tolFri', gerd: 'fleiri', eitt: 'ekkert', synd: a(F),
+      texti: { is: 'Hvað notar þú í dag til að halda utan um hlutina?', en: 'What do you use today to keep track of things?', bs: 'Šta danas koristiš da sve držiš pod kontrolom?' },
+      hjalp: VELDU_ALLT,
+      valkostir: TOL_FRI },
     { id: 'gervi', gerd: 'einn', synd: a(RF),
       texti: { is: 'Hefur þú prófað gervigreind, eins og ChatGPT eða Claude?', en: 'Have you tried AI, like ChatGPT or Claude?', bs: 'Koristiš li vještačku inteligenciju, kao ChatGPT ili Claude?' },
       valkostir: [
@@ -270,6 +303,7 @@
     badge: { is: 'Þitt yfirlit', en: 'Your overview', bs: 'Tvoj pregled' },
     fyrirsognSkyring: { is: 'Þetta er tíminn sem verkin taka þig í dag, samkvæmt þínum svörum.', en: 'That’s how much time these tasks take you now, based on your answers.', bs: 'Toliko vremena ti ovi poslovi trenutno uzimaju, prema tvojim odgovorima.' },
     listiH: { is: 'Þetta myndum við taka af þér', en: 'This is what we would take off your hands', bs: 'Ovo bismo preuzeli od tebe' },
+    tillogurH: { is: 'Út frá því sem þú notar í dag', en: 'Based on what you use today', bs: 'Na osnovu onoga što danas koristiš' },
     tekurIDag: { is: 'Tekur þig í dag: ', en: 'Time it takes you now: ', bs: 'Trenutno ti uzima: ' },
     tryggingH: { is: 'Tímatrygging', en: 'Time guarantee', bs: 'Garancija vremena' },
     trygging: { is: 'Ef þú færð ekki að minnsta kosti 5 klukkustundir á viku til baka innan 30 daga, höldum við áfram að vinna fyrir þig án endurgjalds.', en: 'If you don’t get at least 5 hours a week back within 30 days, we keep working for you free of charge.', bs: 'Ako u roku od 30 dana ne dobiješ nazad najmanje 5 sati sedmično, nastavljamo raditi za tebe besplatno.' },
@@ -437,7 +471,7 @@
     if (s.gerd === 'texti') return spurningTexti(i, s, fokus);
 
     var fleiri = s.gerd === 'fleiri';
-    var kostir = valkostirFyrir(s);
+    var kostir = s.valkostirFn ? s.valkostirFn(st.svor) : valkostirFyrir(s);
     var leyfd = kostir.map(function (v) { return v[0]; });
     var valid = fleiri ? (Array.isArray(st.svor[s.id]) ? st.svor[s.id].filter(function (x) { return leyfd.indexOf(x) > -1; }) : []) : st.svor[s.id];
     var aframTexti = erSidust(i) ? (leid() === 'stofna' ? SPURNINGAR.filter(function (q) { return q.id === 'lysing'; })[0].aframTexti : ORD.sjaNidurstodu) : ORD.afram;
@@ -466,6 +500,7 @@
           }
           listi.querySelectorAll('.ef-val').forEach(function (b) { b.setAttribute('aria-pressed', String(valid.indexOf(b.getAttribute('data-val')) > -1)); });
           st.svor[s.id] = valid.slice();
+          syndAuka();
           uppfaeraAfram();
         } else {
           valid = v[0];
@@ -477,6 +512,16 @@
       });
       return h('li', {}, [hn]);
     }));
+    /* Auka reitir sem birtast bara þegar ákveðinn valkostur er valinn (slóð, annað) */
+    var auka = (s.aukareitir || []).map(function (r) {
+      var reitur = h('input', { type: r.type, id: 'ef-a-' + r.key, inputmode: r.inputmode || null, placeholder: T(r.ph), maxlength: '200', autocomplete: 'off' });
+      reitur.value = typeof st.svor[r.key] === 'string' ? st.svor[r.key] : '';
+      reitur.addEventListener('input', function () { st.svor[r.key] = reitur.value.trim(); geyma(); });
+      var lbl = h('label', { 'class': 'ef-auka', 'for': 'ef-a-' + r.key, 'data-fyrir': r.id }, [h('span', { texti: T(r.label) }), reitur]);
+      return lbl;
+    });
+    function syndAuka() { auka.forEach(function (l) { l.hidden = !(fleiri && valid.indexOf(l.getAttribute('data-fyrir')) > -1); }); }
+    syndAuka();
     uppfaeraAfram();
 
     syna([
@@ -484,7 +529,8 @@
       h('div', { 'class': 'ef-spurning' }, [
         h('h1', { id: 'ef-s', texti: T(s.texti) }),
         s.hjalp ? h('p', { 'class': 'ef-hjalp', texti: T(s.hjalp) }) : null,
-        listi
+        listi,
+        auka.length ? h('div', { 'class': 'ef-aukareitir' }, auka) : null
       ]),
       /* Einn valkostur fer sjálfkrafa áfram; Áfram sést bara ef búið er að svara (eftir Til baka) */
       stjorn(i, fleiri || st.svor[s.id] ? afram : null, null)
@@ -625,6 +671,47 @@
         : { is: 'Þú nærð fyrstu sölunni og lærir af henni áður en þú byggir ofan á hana.', en: 'You make your first sale and learn from it before you build more.', bs: 'Ostvariš prvu prodaju i učiš iz nje prije nego što kreneš dalje.' } });
     return skref;
   }
+  /* Tillögur út frá kerfunum sem fólk notar í dag (engin verð, engar tölur) */
+  var TILLOGUR = [
+    { id: 'bokun', ef: function (s) { var t = s.tol || []; return leid(s) === 'rekstur' && !hefur(t, 'bokunarkerfi') && (hefur(t, 'excel') || hefur(t, 'blad') || hefur(t, 'ekkert') || hefur(s.verk, 'bokanir')); },
+      t: { is: 'Sjálfvirkt bókunarkerfi tengt við greiðslur', en: 'An automatic booking system connected to payments', bs: 'Automatski sistem za rezervacije povezan s plaćanjima' },
+      f: { is: 'Viðskiptavinir bóka og greiða sjálfir, og þú þarft ekki að færa neitt inn í töflu.', en: 'Customers book and pay on their own, and you don’t have to enter anything into a spreadsheet.', bs: 'Mušterije same rezervišu i plate, a ti ništa ne moraš upisivati u tabelu.' } },
+    { id: 'crm', ef: function (s) { var t = s.tol || []; return leid(s) === 'rekstur' && hefur(t, 'excel') && !hefur(t, 'crm'); },
+      t: { is: 'Eitt viðskiptamannakerfi í stað Excel', en: 'One customer system instead of Excel', bs: 'Jedan sistem za kupce umjesto Excela' },
+      f: { is: 'Allir viðskiptavinir, samskipti og næstu skref á einum stað sem uppfærist sjálfur.', en: 'All your customers, conversations and next steps in one place that updates itself.', bs: 'Svi kupci, razgovori i sljedeći koraci na jednom mjestu koje se samo ažurira.' } },
+    { id: 'greidslur', ef: function (s) { var t = s.tol || []; return leid(s) === 'rekstur' && hefur(t, 'bokunarkerfi') && !hefur(t, 'greidslur'); },
+      t: { is: 'Greiðslur tengdar við bókunarkerfið', en: 'Payments connected to your booking system', bs: 'Plaćanja povezana sa sistemom za rezervacije' },
+      f: { is: 'Fólk greiðir um leið og það bókar eða skráir sig, og þú þarft ekki að rukka eftir á.', en: 'People pay when they book or sign up, so you don’t have to chase payment afterwards.', bs: 'Ljudi plate čim rezervišu ili se prijave, pa ne moraš naknadno naplaćivati.' } },
+    { id: 'bokhald', ef: function (s) { return leid(s) === 'rekstur' && hefur(s.tol, 'bokhaldskerfi') && (hefur(s.verk, 'reikningar') || hefur(s.verk, 'innheimta')); },
+      t: { is: 'Bókhaldskerfið sendir reikninga og áminningar', en: 'Your accounting software sends invoices and reminders', bs: 'Knjigovodstveni program sam šalje račune i podsjetnike' },
+      f: { is: 'Reikningar og áminningar fara sjálfir út úr kerfinu sem þú ert nú þegar með.', en: 'Invoices and reminders go out on their own from the system you already have.', bs: 'Računi i podsjetnici idu sami iz sistema koji već imaš.' } },
+    { id: 'fyrirspurnir', ef: function (s) { return leid(s) === 'rekstur' && hefur(s.tol, 'skilabod'); },
+      t: { is: 'Allar fyrirspurnir á einum stað', en: 'All enquiries in one place', bs: 'Svi upiti na jednom mjestu' },
+      f: { is: 'Fyrirspurnir af Messenger, SMS og tölvupósti koma á einn stað, með tilbúnum svörum.', en: 'Enquiries from Messenger, text and email arrive in one place, with replies ready to go.', bs: 'Upiti s Messengera, SMS-a i emaila stižu na jedno mjesto, s pripremljenim odgovorima.' } },
+    { id: 'postlisti', ef: function (s) { var t = s.tol || []; return leid(s) === 'rekstur' && hefur(t, 'samfelag') && !hefur(t, 'postlisti'); },
+      t: { is: 'Póstlisti sem fylgjendur skrá sig á', en: 'A mailing list your followers can join', bs: 'Mailing lista na koju se pratioci mogu prijaviti' },
+      f: { is: 'Fólk sem fylgir þér skráir sig á póstlista og fær sjálfvirka kveðju.', en: 'People who follow you join your mailing list and get an automatic welcome.', bs: 'Ljudi koji te prate prijave se na mailing listu i automatski dobiju poruku dobrodošlice.' } },
+    { id: 'vefur', ef: function (s) { var t = s.tol || []; return leid(s) === 'rekstur' && !hefur(t, 'vefsida'); },
+      t: { is: 'Einföld vefsíða með skráningu', en: 'A simple website with sign-up', bs: 'Jednostavna web stranica s prijavom' },
+      f: { is: 'Vefsíða þar sem fólk getur skráð sig eða bókað beint.', en: 'A website where people can sign up or book directly.', bs: 'Web stranica na kojoj se ljudi mogu direktno prijaviti ili rezervisati.' } },
+    { id: 'dagatalFri', ef: function (s) { return leid(s) === 'fritimi' && !hefur(s.tolFri, 'dagatal'); },
+      t: { is: 'Dagatal sem minnir á sjálft', en: 'A calendar that reminds you by itself', bs: 'Kalendar koji te sam podsjeća' },
+      f: { is: 'Eitt dagatal í símanum fyrir alla fjölskylduna, með áminningum sem koma sjálfkrafa.', en: 'One calendar on your phone for the whole family, with reminders that come automatically.', bs: 'Jedan kalendar na telefonu za cijelu porodicu, s podsjetnicima koji stižu sami.' } },
+    { id: 'bankiFri', ef: function (s) { return leid(s) === 'fritimi' && hefur(s.tolFri, 'banki'); },
+      t: { is: 'Greiðslur heimilisins á sjálfstýringu', en: 'Household payments on autopilot', bs: 'Kućna plaćanja na autopilotu' },
+      f: { is: 'Við setjum upp sjálfvirkar greiðslur og yfirlit í bankaappinu sem þú notar nú þegar, eftir því sem bankinn býður upp á.', en: 'We set up automatic payments and an overview in the banking app you already use, as far as your bank allows.', bs: 'Postavimo automatska plaćanja i pregled u bankovnoj aplikaciji koju već koristiš, koliko banka dozvoljava.' } },
+    { id: 'ekkertFri', ef: function (s) { return leid(s) === 'fritimi' && hefur(s.tolFri, 'ekkert'); },
+      t: { is: 'Eitt einfalt forrit til að byrja', en: 'One simple app to start with', bs: 'Jedna jednostavna aplikacija za početak' },
+      f: { is: 'Við byrjum á einu forriti sem heldur utan um allt, svo ekkert gleymist.', en: 'We start with one app that keeps track of everything, so nothing gets forgotten.', bs: 'Počinjemo s jednom aplikacijom koja prati sve, da se ništa ne zaboravi.' } }
+  ];
+  function tillogur(svor) {
+    var listi = TILLOGUR.filter(function (x) { return x.ef(svor); });
+    /* Það sem pirrar mest fær forgang */
+    var verst = { bokunarkerfi: 'greidslur', excel: 'crm', blad: 'bokun', bokhaldskerfi: 'bokhald', skilabod: 'fyrirspurnir', samfelag: 'postlisti' }[svor.tolVerst];
+    if (verst) listi.sort(function (x, y) { return (y.id === verst) - (x.id === verst); });
+    return listi.slice(0, 2);
+  }
+
   /* Ein lína á hverja hindrun sem var valin */
   var HINDRUN_LINA = {
     timi: { is: 'Leiðin er sniðin að þeim tíma sem þú hefur.', en: 'The path is set up to fit the time you have.', bs: 'Put je napravljen tako da stane u vrijeme koje imaš.' },
@@ -644,8 +731,15 @@
     var ut = {};
     ut['Leið'] = TI(LEIDIR[leid(svor)]);
     if (svor.pakki && PAKKAR[svor.pakki]) ut['Pakki sem smellt var á'] = TI(PAKKAR[svor.pakki]);
+    /* Kerfin fremst svo Mirza sjái uppsetninguna strax */
+    if (leid(svor) === 'rekstur' && Array.isArray(svor.tol)) {
+      ut['Kerfi í dag'] = svor.tol.map(function (id) { return id === 'annad' && svor.tolAnnad ? 'Annað: ' + svor.tolAnnad : TI(heitiAf(TOL, id)); }).join(', ') || '(ekkert valið)';
+      if (svor.tolVerst) ut['Tekur mestan tíma eða pirrar mest'] = svor.tolVerst === 'ekkertSer' ? 'Ekkert sérstakt' : (svor.tolVerst === 'annad' && svor.tolAnnad ? svor.tolAnnad : TI(heitiAf(TOL, svor.tolVerst)));
+      ut['Vefsíða'] = hefur(svor.tol, 'vefsida') ? (svor.vefSlod || 'Já, slóð ekki gefin') : 'Nei, ekki valin';
+    }
+    if (leid(svor) === 'fritimi' && Array.isArray(svor.tolFri)) ut['Kerfi í dag'] = svor.tolFri.map(function (id) { return TI(heitiAf(TOL_FRI, id)); }).join(', ');
     SPURNINGAR.forEach(function (s) {
-      if (s.id === 'put' || !synilegS(s, svor)) return;
+      if (s.id === 'put' || s.id === 'tol' || s.id === 'tolVerst' || s.id === 'tolFri' || !synilegS(s, svor)) return;
       var gildi = svor[s.id];
       if (s.gerd === 'timar') {
         ut[TI(s.texti)] = (svor.verk || []).map(function (v) {
@@ -665,6 +759,8 @@
       if (sam) ut['Samtals á viku (þeirra mat)'] = timiTextiIs(sam.lo, sam.hi);
       ut['Það sem við myndum gera'] = radLisi(svor).map(function (v) { return TI(RAD[v].t); })
         .concat(svor.gervi === 'aldrei' ? [TI(GERVI_RAD.t)] : []).join(' | ');
+      var tl = tillogur(svor);
+      if (tl.length) ut['Tillögur út frá kerfum'] = tl.map(function (x) { return TI(x.t); }).join(' | ');
     }
     return ut;
   }
@@ -836,6 +932,13 @@
       ]),
       h('h2', { 'class': 'ef-plan__undir', texti: T(ORD.listiH) }),
       numeradur(atridi),
+      (function (tl) {
+        if (!tl.length) return null;
+        return h('section', { 'class': 'ef-tillogur', 'aria-labelledby': 'ef-till-h' }, [
+          h('h2', { id: 'ef-till-h', texti: T(ORD.tillogurH) }),
+          h('ul', {}, tl.map(function (x) { return h('li', {}, [h('h3', { texti: T(x.t) }), h('p', { texti: T(x.f) })]); }))
+        ]);
+      })(tillogur(svor)),
       h('div', { 'class': 'ef-trygging' }, [
         h('h2', { texti: T(ORD.tryggingH) }),
         h('p', { texti: T(ORD.trygging) })

@@ -125,6 +125,21 @@
 .ef-val[aria-pressed="true"] .ef-val__merki::after { content: ""; width: 9px; height: 5px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
 .ef-val small { display: block; margin-top: 3px; font-size: 13.5px; color: var(--soft); font-weight: 400; }
 
+/* Auka reitir undir valkostum (slóð á vefsíðu, annað) */
+.ef-aukareitir { margin-top: 14px; display: grid; gap: 12px; }
+.ef-auka { display: grid; gap: 6px; font: 500 14.5px/1.3 var(--f-body); color: var(--ink); }
+.ef-auka[hidden] { display: none; }
+.ef-auka input { width: 100%; min-height: 48px; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(28, 48, 80, .25); background: #fff; color: var(--ink); font: 400 16px/1.4 var(--f-body); }
+.ef-auka input:focus { outline: 3px solid var(--acc-hover); outline-offset: 1px; border-color: var(--acc); }
+
+/* Tillögur út frá kerfunum */
+.ef-tillogur { margin-top: clamp(32px, 5vw, 44px); }
+.ef-tillogur h2 { font-size: clamp(20px, 17px + .8vw, 26px); }
+.ef-tillogur ul { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; }
+.ef-tillogur li { padding: 16px 18px; border: 1px solid var(--ef-lina); border-left: 3px solid var(--acc); border-radius: 12px; background: var(--ef-flotur); }
+.ef-tillogur h3 { font-size: clamp(17px, 15.5px + .4vw, 19px); }
+.ef-tillogur p { margin-top: 4px; font-size: 15.5px; line-height: 1.55; color: var(--ink); }
+
 /* tími á hvert verk */
 .ef-timar { list-style: none; padding: 0; margin: 24px 0 0; border-top: 1px solid var(--ef-lina); }
 .ef-timar__rod { padding: 18px 0; border-bottom: 1px solid var(--ef-lina); scroll-margin: 110px 0 120px; }
