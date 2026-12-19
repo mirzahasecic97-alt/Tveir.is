@@ -445,7 +445,7 @@
   function stjorn(i, afram, auka) {
     var til = h('button', { type: 'button', 'class': 'ef-til-baka', texti: T(ORD.tilBaka) });
     til.addEventListener('click', function () { var j = fyrri(i); if (j >= 0) spurning(j); else tengilidurSkref(); });
-    return h('div', { 'class': 'ef-stjorn' }, [til, h('div', { 'class': 'ef-stjorn__haegri' }, [auka, afram])]);
+    return h('div', { 'class': 'ef-stjorn ef-stjorn--quiz' }, [til, h('div', { 'class': 'ef-stjorn__haegri' }, [auka, afram])]);
   }
   /* Hreinsar svör sem eiga ekki lengur við (t.d. eftir að skipt var um leið) */
   function hreinsa() {
