@@ -414,9 +414,10 @@
     try { urSlod = new URLSearchParams(location.search).get('lang'); } catch (e) {}
     if (urSlod === 'en' || urSlod === 'is') { setja(urSlod); return; }
 
+    /* Enska er sjálfgefin. Íslenska aðeins ef gesturinn valdi hana sjálfur. */
     var valid = null;
     try { valid = localStorage.getItem(LYKILL); } catch (e) {}
-    if (valid === 'en') setja('en');
+    if (valid !== 'is') setja('en');
   }
 
   /* ------------------------------------------------------------------
