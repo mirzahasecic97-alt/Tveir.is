@@ -561,3 +561,12 @@ body.ef-sida::before {
 /* Work with me fyrirsögn á ensku */
 .ef-vinna { display: block; margin-bottom: .25em; }
 .ef-vinna + em { display: block; font-size: .62em; line-height: 1.25; font-weight: 500; opacity: .8; }
+
+/* Pláss: 4 af 12 tekin */
+.ef-plass { margin: 18px 0 4px; }
+.ef-plass__punktar { display: flex; gap: 6px; flex-wrap: wrap; }
+.ef-plass__punktar span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; opacity: .35; }
+.ef-plass__punktar span.is-tekid { background: currentColor; opacity: 1; }
+.ef-plass__texti { margin: 8px 0 0; font-size: 15px; }
+.ef-plass__texti strong { font-weight: 700; }
+.ef-plass__texti span { opacity: .75; }
