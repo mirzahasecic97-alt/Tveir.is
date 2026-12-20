@@ -557,3 +557,7 @@ body.ef-sida::before {
   .ef-sida .ef-hetja__texti { padding: 20px 16px; }
   .ef-sida .ef-hetja h1 { font-size: 7vw; }
 }
+
+/* Work with me fyrirsögn á ensku */
+.ef-vinna { display: block; margin-bottom: .25em; }
+.ef-vinna + em { display: block; font-size: .62em; line-height: 1.25; font-weight: 500; opacity: .8; }
