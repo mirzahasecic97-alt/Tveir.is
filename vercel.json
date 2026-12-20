@@ -37,6 +37,11 @@
       "permanent": false
     },
     {
+      "source": "/tiktok",
+      "destination": "/einfalda?lang=en&utm_source=tiktok",
+      "permanent": false
+    },
+    {
       "source": "/emin",
       "destination": "/emin/",
       "permanent": true
