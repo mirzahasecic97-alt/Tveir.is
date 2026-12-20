@@ -556,3 +556,9 @@ html[data-thema="naeturborg"] .vl-gler img { filter: hue-rotate(112deg) saturate
   color: rgba(255, 255, 255, .9);
 }
 
+
+/* Farsími: undirtexti og nöfn neðst svo andlitin sjáist */
+@media (max-width: 700px) {
+  .hero .hero__undir { margin-top: auto !important; }
+  .hero .hero__actions { margin-top: 18px !important; }
+}
