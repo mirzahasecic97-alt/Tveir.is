@@ -38,7 +38,7 @@
     },
     {
       "source": "/tiktok",
-      "destination": "/einfalda?lang=en&utm_source=tiktok",
+      "destination": "/einfalda.html?lang=en&utm_source=tiktok",
       "permanent": false
     },
     {
