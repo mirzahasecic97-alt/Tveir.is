@@ -90,6 +90,24 @@
   function hefur(listi, id) { return Array.isArray(listi) && listi.indexOf(id) > -1; }
   function heitiAf(listi, id) { var v = listi.filter(function (x) { return x[0] === id; })[0]; return v ? v[1] : id; }
 
+  /* Það sem myndi efla reksturinn (rekstur) */
+  var BAETA = [
+    ['vefsida', { is: 'Ný eða betri vefsíða', en: 'A new or better website', bs: 'Nova ili bolja web stranica' }],
+    ['greidslur', { is: 'Greiðslukerfi, að fólk geti borgað á netinu', en: 'A payment system, so people can pay online', bs: 'Sistem plaćanja, da ljudi mogu platiti online' }],
+    ['bokun', { is: 'Bókunarkerfi', en: 'A booking system', bs: 'Sistem za rezervacije' }],
+    ['netverslun', { is: 'Netverslun', en: 'An online shop', bs: 'Online shop' }],
+    ['askriftir', { is: 'Áskriftir eða gjafabréf', en: 'Subscriptions or gift cards', bs: 'Pretplate ili poklon bonovi' }],
+    ['crm', { is: 'Betri yfirsýn yfir viðskiptavini (CRM)', en: 'A better overview of customers (CRM)', bs: 'Bolji pregled kupaca (CRM)' }],
+    ['fleiri', { is: 'Fleiri viðskiptavinir og fyrirspurnir', en: 'More customers and enquiries', bs: 'Više kupaca i upita' }],
+    ['auglysingar', { is: 'Auglýsingar á Facebook, Instagram eða Google', en: 'Ads on Facebook, Instagram or Google', bs: 'Reklame na Facebooku, Instagramu ili Googleu' }],
+    ['samfelag', { is: 'Efni fyrir samfélagsmiðla', en: 'Social media content', bs: 'Sadržaj za društvene mreže' }],
+    ['postlisti', { is: 'Póstlisti og fréttabréf', en: 'Email list and newsletter', bs: 'Mailing lista i newsletter' }],
+    ['vorumerki', { is: 'Vörumerki, merki eða útlit', en: 'Brand, logo or look', bs: 'Brend, logo ili izgled' }],
+    ['umsagnir', { is: 'Fleiri umsagnir á Google', en: 'More Google reviews', bs: 'Više recenzija na Googleu' }],
+    ['gervigreind', { is: 'Gervigreind og sjálfvirkni', en: 'AI and automation', bs: 'Vještačka inteligencija i automatizacija' }],
+    ['ekkert', { is: 'Ekkert sérstakt núna', en: 'Nothing right now', bs: 'Ništa posebno trenutno' }]
+  ];
+
   var VELDU_ALLT = { is: 'Veldu allt sem á við.', en: 'Pick all that apply.', bs: 'Izaberi sve što se odnosi na tebe.' };
 
   /* ---------- Spurningarnar ----------
@@ -172,6 +190,14 @@
           return [o[0], o[1]];
         }).concat([['ekkertSer', { is: 'Ekkert sérstakt', en: 'Nothing in particular', bs: 'Ništa posebno' }]]);
       } },
+    { id: 'baeta', gerd: 'fleiri', eitt: 'ekkert', synd: a(R),
+      texti: { is: 'Hvað myndi efla reksturinn þinn?', en: 'What would help your business grow?', bs: 'Šta bi pomoglo tvojoj firmi da raste?' },
+      hjalp: { is: 'Veldu allt sem á við. Líka það sem þú hefur bara velt fyrir þér.', en: 'Pick all that apply. Even things you have only thought about.', bs: 'Izaberi sve što se odnosi na tebe. Čak i ono o čemu si samo razmišljao.' },
+      valkostir: BAETA },
+    { id: 'hugmyndir', gerd: 'texti', synd: a(R),
+      texti: { is: 'Er eitthvað fleira sem þú hefur verið að hugsa um?', en: 'Anything else on your mind for the business?', bs: 'Ima li još nešto o čemu razmišljaš za firmu?' },
+      hjalp: { is: 'Hugmyndir, vandamál eða eitthvað sem þig hefur lengi langað að laga. Valfrjálst.', en: 'Ideas, problems or something you have wanted to fix for a while. Optional.', bs: 'Ideje, problemi ili nešto što dugo želiš popraviti. Nije obavezno.' },
+      ph: { is: 'Til dæmis: mig langar að selja gjafabréf á netinu', en: 'For example: I want to sell gift cards online', bs: 'Na primjer: želim prodavati poklon bonove online' } },
     { id: 'tolFri', gerd: 'fleiri', eitt: 'ekkert', synd: a(F),
       texti: { is: 'Hvað notar þú í dag til að halda utan um hlutina?', en: 'What do you use today to keep track of things?', bs: 'Šta danas koristiš da sve držiš pod kontrolom?' },
       hjalp: VELDU_ALLT,
@@ -980,6 +1006,15 @@
           h('ul', {}, tl.map(function (x) { return h('li', {}, [h('h3', { texti: T(x.t) }), h('p', { texti: T(x.f) })]); }))
         ]);
       })(tillogur(svor)),
+      (function (b) {
+        b = (b || []).filter(function (x) { return x !== 'ekkert'; });
+        if (leid(svor) !== 'rekstur' || !b.length) return null;
+        return h('section', { 'class': 'ef-baeta', 'aria-labelledby': 'ef-baeta-h' }, [
+          h('h2', { id: 'ef-baeta-h', texti: T({ is: 'Og það sem þú vilt bæta við', en: 'And what you want to add', bs: 'I ono što želiš dodati' }) }),
+          h('ul', { 'class': 'ef-baeta__listi' }, b.map(function (id) { return h('li', { texti: T(heitiAf(BAETA, id)) }); })),
+          h('p', { 'class': 'ef-baeta__texti', texti: T({ is: 'Við förum yfir þetta með þér í sama tilboðinu.', en: 'We cover this with you in the same quote.', bs: 'Ovo prolazimo s tobom u istoj ponudi.' }) })
+        ]);
+      })(svor.baeta),
       h('div', { 'class': 'ef-trygging' }, [
         h('h2', { texti: T(ORD.tryggingH) }),
         h('p', { texti: T(ORD.trygging) })

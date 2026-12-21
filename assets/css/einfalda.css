@@ -609,3 +609,10 @@ body.ef-sida::before {
 .ef-personulegt p { margin: 0; font-size: 15px; line-height: 1.5; opacity: .85; }
 .ef-startkit .ef-personulegt { background: rgba(255, 255, 255, .1); border-color: rgba(169, 192, 255, .6); }
 .ef-startkit .ef-personulegt__merki { background: #fff; color: #1c3050; }
+
+/* Það sem þau vilja bæta við (niðurstaða) */
+.ef-baeta { margin-top: 28px; }
+.ef-baeta h2 { font-size: clamp(20px, 16px + 1vw, 26px); margin: 0 0 12px; }
+.ef-baeta__listi { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ef-baeta__listi li { padding: 8px 14px; border-radius: 99px; background: rgba(63, 95, 208, .1); border: 1px solid rgba(63, 95, 208, .3); font-size: 15px; }
+.ef-baeta__texti { margin: 12px 0 0; font-size: 15px; opacity: .75; }
