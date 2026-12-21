@@ -616,3 +616,7 @@ body.ef-sida::before {
 .ef-baeta__listi { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .ef-baeta__listi li { padding: 8px 14px; border-radius: 99px; background: rgba(63, 95, 208, .1); border: 1px solid rgba(63, 95, 208, .3); font-size: 15px; }
 .ef-baeta__texti { margin: 12px 0 0; font-size: 15px; opacity: .75; }
+
+/* Persónulegur aðstoðarmaður í hetjunni, án stjörnu */
+.ef-hetja__personulegt { margin: 14px 0 0; font-size: 17px; line-height: 1.5; max-width: 34em; }
+.ef-hetja__personulegt strong { font-weight: 600; }

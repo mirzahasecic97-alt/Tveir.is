@@ -37,11 +37,6 @@
       "permanent": false
     },
     {
-      "source": "/start-here",
-      "destination": "/einfalda.html?lang=en&utm_source=start-here",
-      "permanent": false
-    },
-    {
       "source": "/tiktok",
       "destination": "/einfalda.html?lang=en&utm_source=tiktok",
       "permanent": false
@@ -114,6 +109,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/start-here",
+      "destination": "/start-here.html"
+    },
     {
       "source": "/glerhusid/",
       "destination": "https://glerhusid.vercel.app/"
