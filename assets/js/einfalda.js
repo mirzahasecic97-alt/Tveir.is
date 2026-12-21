@@ -823,7 +823,7 @@
     gogn.append('_replyto', t.netfang || '');
     gogn.append('_gotcha', st.gildra || '');
     gogn.append('_subject', forskeyti + efni);
-    gogn.append('gerd', gerd === 'tilbod' ? (stofna ? 'BEIÐNI: HJÁLP AÐ FYRSTU SÖLUNNI' : 'BEIÐNI UM TILBOÐ') : 'Svör (ekki enn beðið um tilboð)');
+    gogn.append('gerd', gerd === 'tilbod' ? (stofna ? 'BEIÐNI: STARTER KIT TILBOÐ' : 'BEIÐNI UM TILBOÐ') : 'Svör (ekki enn beðið um tilboð)');
     gogn.append('tungumal', { is: 'íslenska', en: 'enska', bs: 'bosníska' }[mal()]);
     var sam = samantekt(svor); Object.keys(sam).forEach(function (k) { gogn.append(k, sam[k]); });
     if (window.tveirRakning) {
@@ -993,6 +993,33 @@
     ], fokus);
   }
 
+  /* Starter kit tilboðið í lok leiðarinnar að fyrstu sölunni */
+  var STARTKIT = {
+    merki: { is: 'Starter kit', en: 'Starter kit', bs: 'Starter kit' },
+    h: { is: 'Byrjaðu með Starter kit', en: 'Get started with the Starter kit', bs: 'Kreni sa Starter kitom' },
+    lead: { is: 'Allt sem þú þarft til að fara frá hugmynd að fyrstu sölunni, sett upp fyrir þig.', en: 'Everything you need to go from idea to first sale, set up for you.', bs: 'Sve što ti treba da od ideje dođeš do prve prodaje, postavljeno za tebe.' },
+    atridi: [
+      [{ is: 'Vörumerki', en: 'Brand', bs: 'Brend' }, { is: 'Nafn, merki, litir og tónn, svo þú lítur út eins og alvöru fyrirtæki frá fyrsta degi.', en: 'Name, logo, colours and tone, so you look like a real company from day one.', bs: 'Ime, logo, boje i ton, da od prvog dana izgledaš kao prava firma.' }],
+      [{ is: 'Vefsíða', en: 'Website', bs: 'Web stranica' }, { is: 'Ein síða sem selur, með formi og mælingum.', en: 'One page that sells, with a form and analytics.', bs: 'Jedna stranica koja prodaje, s formom i analitikom.' }],
+      [{ is: 'Fyrstu auglýsingarnar', en: 'Your first ads', bs: 'Prve reklame' }, { is: 'Meta uppsetning, markhópur og fyrsta herferðin, mæld frá byrjun.', en: 'Meta setup, targeting and the first campaign, measured from the start.', bs: 'Meta postavke, ciljanje i prva kampanja, mjereno od početka.' }],
+      [{ is: 'Leiðsögn að fyrstu sölunni', en: 'Guidance to your first sale', bs: 'Vođenje do prve prodaje' }, { is: 'Við förum í gegnum skrefin fimm með þér og kennum þér jafnóðum.', en: 'We go through the five steps with you and teach you along the way.', bs: 'Prolazimo kroz pet koraka s tobom i učimo te usput.' }]
+    ],
+    svar: { is: 'Þú færð plan og verð innan sólarhrings. Og alltaf svar samdægurs ef eitthvað kemur upp.', en: 'You get a plan and a price within 24 hours. And always an answer the same day if anything comes up.', bs: 'Plan i cijenu dobiješ u roku od 24 sata. I uvijek odgovor istog dana ako nešto iskrsne.' },
+    takki: { is: 'Fá Starter kit tilboð', en: 'Get the Starter kit deal', bs: 'Uzmi Starter kit ponudu' }
+  };
+  function startkit(svor) {
+    return h('section', { 'class': 'ef-startkit', id: 'tilbod', 'aria-labelledby': 'ef-startkit-h' }, [
+      h('p', { 'class': 'ef-merki', texti: T(STARTKIT.merki) }),
+      h('h2', { id: 'ef-startkit-h', texti: T(STARTKIT.h) }),
+      h('p', { 'class': 'ef-startkit__lead', texti: T(STARTKIT.lead) }),
+      h('ul', { 'class': 'ef-startkit__listi' }, STARTKIT.atridi.map(function (x) {
+        return h('li', {}, [h('span', { 'class': 'ef-startkit__hak', 'aria-hidden': 'true' }), h('div', {}, [h('strong', { texti: T(x[0]) }), h('span', { texti: T(x[1]) })])]);
+      })),
+      h('p', { 'class': 'ef-startkit__svar', texti: T(STARTKIT.svar) }),
+      lokaTakki(svor, STARTKIT.takki)
+    ]);
+  }
+
   function nidurstadaStofna(svor, fokus) {
     var linur = (svor.hindrun || []).map(function (x) { return HINDRUN_LINA[x]; }).filter(Boolean);
     syna([
@@ -1003,11 +1030,7 @@
       ]),
       h('h2', { 'class': 'ef-plan__undir', texti: T(ORD.stofnaListiH) }),
       numeradur(stofnaSkref(svor)),
-      h('div', { 'class': 'ef-lok', id: 'tilbod' }, [
-        h('p', { 'class': 'ef-lok__lina', texti: T(ORD.stofnaMed) }),
-        h('p', { 'class': 'ef-lok__lina', texti: T(ORD.samdaegurs) }),
-        lokaTakki(svor, ORD.stofnaHn)
-      ]),
+      startkit(svor),
       afturTakki()
     ], fokus);
   }

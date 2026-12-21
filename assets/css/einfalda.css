@@ -586,3 +586,18 @@ body.ef-sida::before {
 .ef-greining__stada { margin: 22px 0 0; font-size: 14px; opacity: .6; }
 @keyframes ef-snuningur { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .is-virkt .ef-greining__merki { animation: none; } .ef-greining__lina { transition: none; } }
+
+/* Starter kit tilboð í lok leiðarinnar að fyrstu sölunni */
+.ef-startkit { margin-top: 36px; padding: clamp(22px, 4vw, 36px); border-radius: 24px; background: linear-gradient(160deg, #1c3050 0%, #2b4a86 100%); color: #fff; box-shadow: 0 30px 60px -30px rgba(28, 48, 80, .55); }
+.ef-startkit .ef-merki { color: #a9c0ff; margin: 0; }
+.ef-startkit h2 { color: #fff; margin: 8px 0 10px; font-size: clamp(24px, 18px + 1.6vw, 34px); line-height: 1.15; letter-spacing: -.02em; }
+.ef-startkit__lead { margin: 0 0 20px; opacity: .85; font-size: 17px; }
+.ef-startkit__listi { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 14px; }
+.ef-startkit__listi li { display: flex; gap: 12px; align-items: flex-start; }
+.ef-startkit__listi strong { display: block; font-weight: 600; }
+.ef-startkit__listi span:not(.ef-startkit__hak) { display: block; opacity: .8; font-size: 15px; line-height: 1.45; }
+.ef-startkit__hak { flex: none; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; background: #6f8ff0; position: relative; }
+.ef-startkit__hak::after { content: ""; position: absolute; left: 7px; top: 3px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.ef-startkit__svar { margin: 0 0 18px; font-size: 14px; opacity: .75; }
+.ef-startkit .ef-tilbod__takki { background: #fff; color: #1c3050; width: 100%; }
+.ef-startkit .ef-form__stada { color: #fff; }
