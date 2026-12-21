@@ -601,3 +601,11 @@ body.ef-sida::before {
 .ef-startkit__svar { margin: 0 0 18px; font-size: 14px; opacity: .75; }
 .ef-startkit .ef-tilbod__takki { background: #fff !important; background-image: none !important; color: #1c3050 !important; border-color: #fff !important; width: 100%; }
 .ef-startkit .ef-form__stada { color: #fff; }
+
+/* Persónulegur aðstoðarmaður: áhersla við tilboðstakkann */
+.ef-personulegt { display: flex; gap: 14px; align-items: flex-start; margin: 18px 0; padding: 16px 18px; border-radius: 16px; background: linear-gradient(135deg, rgba(111, 143, 240, .16), rgba(63, 95, 208, .08)); border: 1.5px solid rgba(63, 95, 208, .45); }
+.ef-personulegt__merki { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #3f5fd0; color: #fff; font-size: 16px; }
+.ef-personulegt strong { display: block; font-size: 18px; line-height: 1.25; margin-bottom: 4px; }
+.ef-personulegt p { margin: 0; font-size: 15px; line-height: 1.5; opacity: .85; }
+.ef-startkit .ef-personulegt { background: rgba(255, 255, 255, .1); border-color: rgba(169, 192, 255, .6); }
+.ef-startkit .ef-personulegt__merki { background: #fff; color: #1c3050; }

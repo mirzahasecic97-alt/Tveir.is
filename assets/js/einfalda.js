@@ -987,10 +987,23 @@
       h('div', { 'class': 'ef-lok', id: 'tilbod' }, [
         h('p', { 'class': 'ef-lok__lina', texti: T(ORD.loford) }),
         h('p', { 'class': 'ef-lok__lina', texti: T(ORD.samdaegurs) }),
+        personulegt(),
         lokaTakki(svor, ORD.ctaHn)
       ]),
       afturTakki()
     ], fokus);
+  }
+
+  /* Áhersla rétt fyrir ofan tilboðstakkann: persónulegur aðstoðarmaður, ekki eitt verk */
+  var PERSONULEGT = {
+    h: { is: 'Ég verð þinn persónulegi aðstoðarmaður', en: 'I will be your personal assistant', bs: 'Ja ću biti tvoj lični asistent' },
+    t: { is: 'Þetta er ekki bara hjálp við eitt verk. Ég fylgi þér alla leið að markmiðunum þínum og frelsinu sem þú ert að sækjast eftir.', en: 'This is not just me helping you with one thing. I work with you all the way to your goals and the freedom you are after.', bs: 'Ovo nije samo pomoć oko jedne stvari. Idem s tobom cijelim putem do tvojih ciljeva i slobode koju želiš.' }
+  };
+  function personulegt() {
+    return h('div', { 'class': 'ef-personulegt' }, [
+      h('span', { 'class': 'ef-personulegt__merki', 'aria-hidden': 'true', texti: '★' }),
+      h('div', {}, [h('strong', { texti: T(PERSONULEGT.h) }), h('p', { texti: T(PERSONULEGT.t) })])
+    ]);
   }
 
   /* Starter kit tilboðið í lok leiðarinnar að fyrstu sölunni */
@@ -1016,6 +1029,7 @@
         return h('li', {}, [h('span', { 'class': 'ef-startkit__hak', 'aria-hidden': 'true' }), h('div', {}, [h('strong', { texti: T(x[0]) }), h('span', { texti: T(x[1]) })])]);
       })),
       h('p', { 'class': 'ef-startkit__svar', texti: T(STARTKIT.svar) }),
+      personulegt(),
       lokaTakki(svor, STARTKIT.takki)
     ]);
   }
