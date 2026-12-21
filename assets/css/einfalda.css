@@ -599,5 +599,5 @@ body.ef-sida::before {
 .ef-startkit__hak { flex: none; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; background: #6f8ff0; position: relative; }
 .ef-startkit__hak::after { content: ""; position: absolute; left: 7px; top: 3px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .ef-startkit__svar { margin: 0 0 18px; font-size: 14px; opacity: .75; }
-.ef-startkit .ef-tilbod__takki { background: #fff; color: #1c3050; width: 100%; }
+.ef-startkit .ef-tilbod__takki { background: #fff !important; background-image: none !important; color: #1c3050 !important; border-color: #fff !important; width: 100%; }
 .ef-startkit .ef-form__stada { color: #fff; }
