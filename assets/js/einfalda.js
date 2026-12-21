@@ -445,7 +445,62 @@
     hreinsa(); geyma();
     var j = i + 1;
     while (j < SPURNINGAR.length && !synileg(j)) { delete st.svor[SPURNINGAR[j].id]; j++; }
-    if (j < SPURNINGAR.length) spurning(j); else nidurstada(undefined, true);
+    if (j < SPURNINGAR.length) spurning(j); else greina(function () { nidurstada(undefined, true); });
+  }
+
+  /* ---------- Greining: stutt hleðsla áður en niðurstaðan birtist ---------- */
+  function greina(buid) {
+    st.i = SPURNINGAR.length;
+    var svor = st.svor, m = mal();
+    var stofna = leid(svor) === 'stofna';
+    var nVerk = (svor.verk || []).length;
+    var nTol = (svor.tol || []).filter(function (x) { return x !== 'ekkert'; }).length;
+    function fj(n, eitt, mork) { return n + ' ' + (n === 1 ? eitt : mork); }
+    var skref = stofna ? [
+      { is: 'Les svörin þín', en: 'Reading your answers', bs: 'Čitamo tvoje odgovore' },
+      { is: 'Skoða hugmyndina og styrkleikana', en: 'Looking at your idea and strengths', bs: 'Gledamo tvoju ideju i jake strane' },
+      { is: 'Met tímann sem þú hefur', en: 'Weighing the time you have', bs: 'Procjenjujemo vrijeme koje imaš' },
+      { is: 'Teikna leiðina að fyrstu sölunni', en: 'Mapping your path to the first sale', bs: 'Crtamo put do prve prodaje' }
+    ] : [
+      { is: 'Les svörin þín', en: 'Reading your answers', bs: 'Čitamo tvoje odgovore' },
+      leid(svor) === 'rekstur'
+        ? { is: 'Skoða greinina og stærð rekstrarins', en: 'Looking at your industry and team size', bs: 'Gledamo djelatnost i veličinu firme' }
+        : { is: 'Skoða daginn þinn', en: 'Looking at your day', bs: 'Gledamo tvoj dan' },
+      nVerk === 0
+        ? { is: 'Kortlegg verkin og kerfin', en: 'Mapping your tasks and systems', bs: 'Mapiramo poslove i sisteme' }
+        : nTol > 0
+        ? { is: 'Kortlegg ' + fj(nVerk, 'verk', 'verk') + ' og ' + fj(nTol, 'kerfi', 'kerfi'), en: 'Mapping ' + fj(nVerk, 'task', 'tasks') + ' and ' + fj(nTol, 'system', 'systems'), bs: 'Mapiramo poslove (' + nVerk + ') i sisteme (' + nTol + ')' }
+        : { is: 'Kortlegg ' + fj(nVerk, 'verk', 'verk'), en: 'Mapping ' + fj(nVerk, 'task', 'tasks'), bs: 'Mapiramo poslove (' + nVerk + ')' },
+      { is: 'Finn það sem getur gerst sjálfkrafa', en: 'Finding what can run on its own', bs: 'Tražimo šta može ići samo od sebe' },
+      { is: 'Reikna tímann sem þú færð til baka', en: 'Calculating the time you get back', bs: 'Računamo vrijeme koje dobijaš nazad' }
+    ];
+    var titill = stofna
+      ? { is: 'Við greinum hugmyndina þína', en: 'Analyzing your idea', bs: 'Analiziramo tvoju ideju' }
+      : { is: 'Við greinum svörin þín', en: 'Analyzing your business', bs: 'Analiziramo tvoje poslovanje' };
+    if (leid(svor) === 'fritimi') titill = { is: 'Við greinum svörin þín', en: 'Analyzing your answers', bs: 'Analiziramo tvoje odgovore' };
+    var lina = h('div', { 'class': 'ef-greining__lina' });
+    var listi = h('ul', { 'class': 'ef-greining__skref' }, skref.map(function (x) {
+      return h('li', {}, [h('span', { 'class': 'ef-greining__merki', 'aria-hidden': 'true' }), h('span', { texti: T(x) })]);
+    }));
+    var stada = h('p', { 'class': 'ef-greining__stada', role: 'status', 'aria-live': 'polite', texti: T(skref[0]) });
+    syna([h('div', { 'class': 'ef-greining' }, [
+      h('h1', { texti: T(titill) }),
+      h('div', { 'class': 'ef-greining__braut', 'aria-hidden': 'true' }, [lina]),
+      listi, stada
+    ])]);
+    var lidir = listi.children, bil = kyrrt ? 500 : 1300, k = 0;
+    var audkenni = st.greiningId = (st.greiningId || 0) + 1;
+    function skrefFram() {
+      if (st.greiningId !== audkenni) return;
+      if (k > 0) { lidir[k - 1].classList.remove('is-virkt'); lidir[k - 1].classList.add('is-buid'); }
+      lina.style.width = Math.round((k / skref.length) * 100) + '%';
+      if (k === skref.length) { setTimeout(function () { if (st.greiningId === audkenni) buid(); }, kyrrt ? 200 : 600); return; }
+      lidir[k].classList.add('is-virkt');
+      stada.textContent = T(skref[k]) + '...';
+      k++;
+      setTimeout(skrefFram, bil + (k === skref.length ? 300 : 0));
+    }
+    skrefFram();
   }
   function erSidust(i) { for (var j = i + 1; j < SPURNINGAR.length; j++) if (synileg(j)) return false; return true; }
 

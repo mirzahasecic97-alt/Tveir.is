@@ -570,3 +570,19 @@ body.ef-sida::before {
 .ef-plass__texti { margin: 8px 0 0; font-size: 15px; }
 .ef-plass__texti strong { font-weight: 700; }
 .ef-plass__texti span { opacity: .75; }
+
+/* Greining áður en niðurstaðan birtist */
+.ef-greining { max-width: 520px; margin: 0 auto; padding: clamp(28px, 6vw, 56px) 0; }
+.ef-greining h1 { font-size: clamp(26px, 20px + 1.6vw, 36px); line-height: 1.15; letter-spacing: -.02em; margin: 0 0 22px; }
+.ef-greining__braut { height: 6px; border-radius: 99px; background: rgba(28, 48, 80, .1); overflow: hidden; margin-bottom: 26px; }
+.ef-greining__lina { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #3f5fd0, #6f8ff0); transition: width 1.2s cubic-bezier(.4, 0, .2, 1); }
+.ef-greining__skref { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.ef-greining__skref li { display: flex; align-items: center; gap: 12px; font-size: 16px; opacity: .38; transition: opacity .4s; }
+.ef-greining__skref li.is-virkt, .ef-greining__skref li.is-buid { opacity: 1; }
+.ef-greining__merki { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(28, 48, 80, .25); position: relative; }
+.is-virkt .ef-greining__merki { border-color: rgba(63, 95, 208, .25); border-top-color: #3f5fd0; animation: ef-snuningur .8s linear infinite; }
+.is-buid .ef-greining__merki { border-color: #3f5fd0; background: #3f5fd0; }
+.is-buid .ef-greining__merki::after { content: ""; position: absolute; left: 6px; top: 2px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.ef-greining__stada { margin: 22px 0 0; font-size: 14px; opacity: .6; }
+@keyframes ef-snuningur { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .is-virkt .ef-greining__merki { animation: none; } .ef-greining__lina { transition: none; } }
