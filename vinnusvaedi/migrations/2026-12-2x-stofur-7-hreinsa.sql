@@ -38,7 +38,7 @@ begin
   if current_date < date '2026-12-23' then
     raise exception 'Skref 7 er í fyrsta lagi 30 dögum eftir skref 0, 23. desember 2026 (í dag er %).', current_date;
   end if;
-  if (select count(*) from pg_policies where schemaname = 'public' and policyname = 'stofa_vegg' and permissive = 'RESTRICTIVE') <> 30
+  if (select count(*) from pg_policies where schemaname = 'public' and policyname = 'stofa_vegg' and permissive = 'RESTRICTIVE') < 30
      or exists (select 1 from stillingar_innri where lykill = 'stofa_vara') then
     raise exception 'Veggirnir (skref 5) eru ekki á: skref 7 bíður.';
   end if;

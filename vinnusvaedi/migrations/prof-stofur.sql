@@ -662,7 +662,7 @@ begin
     perform pg_temp.buast(v_veggur_eftir <> v_veggur_fyrir, '2.1 veggir skrefs 5 settir á innan prófsins');
   end if;
   perform pg_temp.buast((select count(*) from pg_policies where schemaname = 'public' and policyname = 'stofa_vegg'
-                           and permissive = 'RESTRICTIVE') = 30
+                           and permissive = 'RESTRICTIVE') >= 30   -- 30 úr skrefi 5, fleiri töflur bætast við (askriftir 29. des)
                         and not exists (select 1 from stillingar_innri where lykill = 'stofa_vara'),
                         '2.2 30 veggir og stofa_vara horfin');
   execute v_vordur;

@@ -64,3 +64,61 @@ export function heilarKronur(gildi) {
   for (let k = 0; k < rod.length && afgangur > 0; k++, afgangur--) nidur[rod[k][1]]++;
   return nidur;
 }
+
+/* ---------- áskriftir og kostnaður ----------
+   verd er hver greiðsla: á mánuði, eða á ári ef arleg. Sagt upp telst ekki með. */
+export const askriftAMan = (a) => (Number(a && a.verd) || 0) / (a && a.arleg ? 12 : 1);
+export function askriftaTolur(listi, eigendur) {
+  const telst = listi.filter((a) => a.stada !== 'sagt_upp');
+  const lyklar = [...new Set(['', ...eigendur, ...telst.map((a) => a.eigandi_id || '')])];   // '' = félagið
+  const summa = (l) => l.reduce((t, a) => t + askriftAMan(a), 0);
+  const hlutar = heilarKronur(lyklar.map((k) => summa(telst.filter((a) => (a.eigandi_id || '') === k))));
+  const manudur = hlutar.reduce((t, x) => t + x, 0);
+  const sagtUpp = listi.filter((a) => a.stada === 'sagt_upp');
+  return { manudur, ar: Math.round(summa(telst) * 12),
+           eftirEiganda: lyklar.map((k, i) => [k, hlutar[i]]).filter(([, v]) => v > 0),
+           segjaUpp: Math.round(summa(telst.filter((a) => a.stada === 'segja_upp'))),
+           sparad: Math.round(summa(sagtUpp)) };
+}
+/* Næsti greiðsludagur 'ÁÁÁÁ-MM-DD': árlegar úr naesta_greidsla, mánaðarlegar úr greidsludagur */
+export function naestaGreidsla(a, nu = new Date()) {
+  if (a.arleg) {
+    /* Liðin dagsetning færist fram um heil ár */
+    if (!a.naesta_greidsla) return null;
+    const idag = mk(nu.getFullYear(), nu.getMonth()) + '-' + String(nu.getDate()).padStart(2, '0');
+    let d = a.naesta_greidsla;
+    while (d < idag) d = (Number(d.slice(0, 4)) + 1) + d.slice(4);
+    return d;
+  }
+  if (!a.greidsludagur) return null;
+  let y = nu.getFullYear(), m = nu.getMonth();
+  const dagur = () => Math.min(a.greidsludagur, new Date(y, m + 1, 0).getDate());
+  if (dagur() < nu.getDate()) { m++; if (m > 11) { m = 0; y++; } }
+  return mk(y, m) + '-' + String(dagur()).padStart(2, '0');
+}
+
+/* ---------- Saldó ----------
+   Afrit úr Saldó (ekkert API): rekstrartölur án VSK, opnir reikningar með VSK. */
+export const SALDO_TOLUR = [['tekjur', 'Tekjur'], ['gjold', 'Gjöld'], ['laun', 'Laun'],
+  ['annar_kostnadur', 'Annar kostnaður'], ['vaxtagjold', 'Vaxtagjöld'], ['hagnadur', 'Hagnaður']];
+export function hreinsaSaldo(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('Gögnin eiga að vera JSON hlutur.');
+  const tala = (v) => { const n = Math.round(Number(v)); if (!Number.isFinite(n)) throw new Error('Ógild tala: ' + v); return n; };
+  const dags = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : null);
+  const ut = {};
+  for (const [k] of SALDO_TOLUR) ut[k] = tala(o[k] ?? 0);
+  ut.manudir = (o.manudir || []).map((r) => {
+    if (!/^\d{4}-\d{2}$/.test(r.m || '')) throw new Error('Mánuður á að vera ÁÁÁÁ-MM: ' + r.m);
+    return { m: r.m, tekjur: tala(r.tekjur) };
+  });
+  ut.vidskiptavinir = (o.vidskiptavinir || []).map((r) => ({ nafn: String(r.nafn || '').trim().slice(0, 120), tekjur: tala(r.tekjur) }))
+    .filter((r) => r.nafn).sort((a, b) => b.tekjur - a.tekjur);
+  ut.opnir_reikningar = (o.opnir_reikningar || []).map((r) => ({
+    vidskiptavinur: String(r.vidskiptavinur || '').trim().slice(0, 120), numer: r.numer ? String(r.numer).slice(0, 40) : null,
+    dags: dags(r.dags), gjalddagi: dags(r.gjalddagi), upphaed: tala(r.upphaed), gjaldfallid: !!r.gjaldfallid }));
+  ut.askriftir = (o.askriftir || []).map((r) => ({
+    vidskiptavinur: String(r.vidskiptavinur || '').trim().slice(0, 120), tidni: String(r.tidni || '').slice(0, 40),
+    naest: dags(r.naest), upphaed: tala(r.upphaed) }));
+  if (o.athugasemd) ut.athugasemd = String(o.athugasemd).slice(0, 500);
+  return ut;
+}

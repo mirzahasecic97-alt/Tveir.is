@@ -45,7 +45,7 @@ declare
 begin
   -- ---------------------------------------------------------------- forsendur
   if v_tveir is null then raise exception 'tveir_stofa vantar: keyrið skref 1 til 5 fyrst.'; end if;
-  if (select count(*) from pg_policies where schemaname = 'public' and policyname = 'stofa_vegg' and permissive = 'RESTRICTIVE') <> 30
+  if (select count(*) from pg_policies where schemaname = 'public' and policyname = 'stofa_vegg' and permissive = 'RESTRICTIVE') < 30
      or exists (select 1 from stillingar_innri where lykill = 'stofa_vara')
      or not exists (select 1 from pg_policies where schemaname = 'storage' and policyname = 'stofa_skrar') then
     raise exception 'Veggirnir (skref 5) eru ekki á: keyrið 2026-11-23-stofur-5-veggir.sql fyrst.';

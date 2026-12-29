@@ -12,7 +12,8 @@
 import { gogn, el, fylla, kronur, tolu, erEnska, lesaTolu, vardaHlid, teiknaHaus, geymt, geyma, bokhaldskerfi, tilkynna, setjaUpphaed, lesaUpphaed, snyrtaUpphaed, umreikna, virkurGjaldmidill, synaGjaldmidil, syntTala, upphaedInntak, sidan, harEigendur, erFelagasida } from './portal.js';
 import {
   MAN, MAN_LANGT, VSK, LYKILL_VSK, P, pPlus, pAf, pAn, pMed,
-  mk, NU_AR, NU_MAN, naestiMan, NAESTI, manHeiti, lesaMedVsk, reiknivel, HLUTUR_FELAGSINS
+  mk, NU_AR, NU_MAN, naestiMan, NAESTI, manHeiti, lesaMedVsk, reiknivel, HLUTUR_FELAGSINS,
+  askriftAMan, askriftaTolur, naestaGreidsla, SALDO_TOLUR, hreinsaSaldo
 } from './bokreikningur.js';
 
 const ek = await vardaHlid({ krefstAdmin: true });
@@ -32,6 +33,7 @@ async function start() {
   let medVsk = lesaMedVsk();
   let synaAr = NU_AR;
   let aukaSia = 'framundan';
+  let saldoAr = null;
 
   const syna = (p) => (medVsk ? pMed(p) : pAn(p));
   const kr = (p) => kronur(Math.round(syna(Array.isArray(p) ? p : [p, 0]))) || kronur(0);
@@ -43,6 +45,12 @@ async function start() {
     if (!p[0]) return p[1] ? 'ekkert VSK' : '';
     return kronur(Math.round(medVsk ? pAn(p) : pMed(p))) + ' ' + (medVsk ? 'án VSK' : 'með VSK');
   };
+  const fornafn = (n) => String((n && (n.nafn || n.netfang)) || '').split(' ')[0];
+  const talaKr = (klasi, merki, upphaed, undir) => el('div', { class: klasi }, [
+    el('dt', { texti: merki }),
+    el('dd', { texti: kronur(upphaed) || kronur(0) }),
+    el('p', { class: 'bok__undir', texti: undir })
+  ]);
   const upphaedBox = (p, vidbot) => el('span', { class: 'bok__upph' }, [
     document.createTextNode(kr(p) + (vidbot || '')),
     annad(p) ? el('small', { class: 'bok__alt', texti: annad(p) }) : null
@@ -61,7 +69,10 @@ async function start() {
         g.bokhald('samningar'), g.bokhald('aukaverkefni'), g.bokhald('taxtar'),
         g.fyrirtaeki().catch(() => []),
         /* Stjórnendur, fyrir skiptinguna á milli félaga (Hvað hver fær) */
-        erFelagasida(ek) ? g.notendur().catch(() => []) : Promise.resolve([])
+        erFelagasida(ek) ? g.notendur().catch(() => []) : Promise.resolve([]),
+        /* Áskriftir og afrit úr Saldó. null = taflan ekki komin í grunninn */
+        g.bokhald('askriftir').catch(() => null),
+        ek.felagi ? Promise.resolve([]) : g.bokhald('saldo_yfirlit').catch(() => null)
       ]);
       geyma('bokhald', hlad);
     }
@@ -157,12 +168,10 @@ async function start() {
       const erReidufe = sam.some((r) => r.reidufe) || auka.some((r) => r.reidufe);
       return { annar, manudur, arid, LAUN, fjoldi, erReidufe };
     })();
-    const fornafn = (n) => String((n && (n.nafn || n.netfang)) || '').split(' ')[0];
-    const talaKr = (klasi, merki, upphaed, undir) => el('div', { class: klasi }, [
-      el('dt', { texti: merki }),
-      el('dd', { texti: kronur(upphaed) || kronur(0) }),
-      el('p', { class: 'bok__undir', texti: undir })
-    ]);
+    /* Gamalt geymt eintak (sessionStorage) hefur bara 5 liði: teikna() sækir strax á eftir */
+    const askr = hlad[5] === undefined ? [] : hlad[5];
+    const saldoRodir = hlad[6] === undefined ? [] : hlad[6];
+    const stjornendur = (hlad[4] || []).filter((n) => n.hlutverk === 'admin');
 
     fylla(innihald, [
       el('div', { class: 'page-head bok__haus', style: 'padding-top:0' }, [
@@ -251,6 +260,9 @@ async function start() {
           ]);
         }))
       ]),
+
+      /* ---------- úr Saldó ---------- */
+      saldoHluti(saldoRodir),
 
       /* Reikningsdrög */
       reikningaSvid,
@@ -341,6 +353,9 @@ async function start() {
         ]);
       })(),
 
+      /* ---------- áskriftir og kostnaður ---------- */
+      askriftaHluti(askr, stjornendur),
+
       /* ---------- taxtar ----------
          Taxtar tengjast engu fyrirtæki, svo félagi sér þá ekki */
       ek.felagi ? null : el('section', { class: 'card pblokk', style: 'margin-top:clamp(16px,2vw,22px)' }, [
@@ -378,6 +393,208 @@ async function start() {
         document.createTextNode('Þetta eru sýnidæmi. Alvöru tölurnar úr gamla Yfirlitinu koma hingað þegar Supabase er tengt.')
       ]) : null
     ]);
+  }
+
+  /* ------------------------------------------------------------------
+     Áskriftir og kostnaður, og afrit úr Saldó (29. des 2026)
+     ------------------------------------------------------------------ */
+  const STADA_ASKRIFTAR = { virk: ['ok', 'Virk'], segja_upp: ['bid', 'Á eftir að segja upp'], sagt_upp: ['hafnad', 'Sagt upp'] };
+  const kafli = (born) => el('section', { class: 'card pblokk', style: 'margin-top:clamp(16px,2vw,22px)' }, born);
+  const dagsStutt = (d) => (d ? Number(d.slice(8, 10)) + '. ' + MAN[Number(d.slice(5, 7)) - 1].toLowerCase() + '. ' + d.slice(0, 4) : '');
+
+  function askriftaHluti(listi, stjornendur) {
+    const haus = el('div', { class: 'pyfir' }, [
+      el('h2', { texti: 'Áskriftir og kostnaður' }),
+      listi ? el('button', { type: 'button', class: 'btn btn--sm btn--ghost', texti: 'Ný áskrift',
+                             onclick: () => opnaAskrift({}, stjornendur) }) : null
+    ]);
+    if (!listi) return kafli([haus, el('p', { class: 'tomt', texti: 'Áskriftir eru ekki komnar í gagnagrunninn ennþá.' })]);
+    const nafn = (id) => (!id ? 'Félagið' : id === ek.id ? 'Þú' : fornafn(stjornendur.find((n) => n.id === id)) || 'Annar stjórnandi');
+    const t = askriftaTolur(listi, stjornendur.map((n) => n.id));
+    const rodun = { virk: 0, segja_upp: 1, sagt_upp: 2 };
+    const radad = [...listi].sort((a, b) => rodun[a.stada] - rodun[b.stada]
+      || (a.eigandi_id ? 1 : 0) - (b.eigandi_id ? 1 : 0) || askriftAMan(b) - askriftAMan(a));
+    return kafli([haus,
+      el('p', { class: 'skyring', style: 'margin:-6px 0 8px', texti: 'Hugbúnaður og fastur kostnaður sem fer út af reikningi félagsins.' }),
+      el('dl', { class: 'tekjur bok__tolur', style: 'margin-top:12px' }, [
+        talaKr('adal', 'Á mánuði', t.manudur, 'Allt sem er í gangi. Árlegt deilt á 12.'),
+        talaKr('', 'Á ári', t.ar, '12 mánuðir á sama verði'),
+        ...t.eftirEiganda.map(([k, v]) => talaKr('', nafn(k), v, 'á mánuði')),
+        t.segjaUpp ? talaKr('vidvorun', 'Sparast ef sagt er upp', t.segjaUpp, 'á mánuði') : null,
+        t.sparad ? talaKr('', 'Sparað með uppsögnum', t.sparad, 'á mánuði') : null
+      ]),
+      radad.length
+        ? el('ul', { class: 'tasklisti' }, radad.map((a) => {
+            const naest = a.stada === 'sagt_upp' ? null : naestaGreidsla(a);
+            const st = STADA_ASKRIFTAR[a.stada] || STADA_ASKRIFTAR.virk;
+            return el('li', {}, [el('div', { class: 'task' + (a.stada === 'sagt_upp' ? ' er-lokid' : '') }, [
+              el('div', { class: 'task__mid' }, [
+                el('button', { type: 'button', class: 'task__titill', texti: a.heiti, 'data-ekki-thyda': '',
+                               onclick: () => opnaAskrift(a, stjornendur) }),
+                el('div', { class: 'task__undir' }, [
+                  el('span', { class: 'pstat pstat--' + st[0], texti: st[1] }),
+                  el('span', { texti: nafn(a.eigandi_id) }),
+                  a.lysing ? el('span', { texti: a.lysing, 'data-ekki-thyda': '' }) : null,
+                  naest ? el('span', { texti: 'Næst ' + dagsStutt(naest) }) : null,
+                  a.athugasemd ? el('span', { texti: a.athugasemd, 'data-ekki-thyda': '' }) : null
+                ])
+              ]),
+              el('div', { class: 'task__hofn' }, [el('span', { class: 'bok__upph' }, [
+                document.createTextNode(kronur(Number(a.verd) || 0) || kronur(0)),
+                el('small', { class: 'bok__alt', texti: a.arleg ? 'á ári' : 'á mánuði' })
+              ])])
+            ])]);
+          }))
+        : el('p', { class: 'tomt', texti: 'Engar áskriftir skráðar. Skráðu hugbúnað og fastan kostnað hér.' }),
+      el('p', { class: 'skyring', style: 'margin-top:10px', texti: 'Verð eins og það er rukkað. Sagt upp telst ekki með í samtölum.' })
+    ]);
+  }
+
+  function opnaAskrift(a, stjornendur) {
+    const heiti = el('input', { type: 'text', value: a.heiti || '', required: true, maxlength: 120 });
+    const lysing = el('input', { type: 'text', value: a.lysing || '', maxlength: 500 });
+    const verd = el('input', { type: 'text', inputmode: upphaedInntak(), placeholder: '0' });
+    setjaUpphaed(verd, Number(a.verd) || '');
+    verd.addEventListener('blur', () => snyrtaUpphaed(verd));
+    const arleg = hak(a.arleg);
+    const naesta = el('input', { type: 'date', value: a.naesta_greidsla || '' });
+    const dagur = el('input', { type: 'number', min: 1, max: 31, value: a.greidsludagur || '' });
+    const naestaReitur = reitur('Næsta greiðsla', naesta);
+    const dagurReitur = reitur('Greiðsludagur í mánuði', dagur);
+    const synaArlegt = () => { naestaReitur.hidden = !arleg.checked; dagurReitur.hidden = arleg.checked; };
+    arleg.addEventListener('change', synaArlegt); synaArlegt();
+    /* Eigandi: félagið eða stjórnandi. Félagi velur bara félagið eða sjálfan sig (eign_vegg)
+       og breytir ekki áskrift sem annar á: þá er glugginn bara til að skoða. */
+    const maBreyta = !ek.felagi || !a.eigandi_id || a.eigandi_id === ek.id;
+    const valkostir = ek.felagi ? [ek] : (stjornendur.length ? [...stjornendur] : [ek]);
+    if (a.eigandi_id && !valkostir.some((n) => n.id === a.eigandi_id)) {
+      valkostir.push(stjornendur.find((n) => n.id === a.eigandi_id) || { id: a.eigandi_id, nafn: 'Annar stjórnandi' });
+    }
+    const eigandi = el('select', {}, [el('option', { value: '', texti: 'Félagið' })].concat(
+      valkostir.map((n) => el('option', { value: n.id, selected: n.id === a.eigandi_id ? true : null,
+                                         texti: n.id === ek.id ? 'Þú' : (fornafn(n) || 'Annar stjórnandi') }))));
+    const stada = el('select', {}, Object.entries(STADA_ASKRIFTAR).map(([k, [, h]]) =>
+      el('option', { value: k, selected: k === (a.stada || 'virk') ? true : null, texti: h })));
+    const athugasemd = el('textarea', { rows: 2, maxlength: 1000 });
+    athugasemd.value = a.athugasemd || '';
+    const reitir = [
+      reitur('Heiti', heiti), reitur('Hvað er þetta', lysing), reitur('Verð í krónum', verd),
+      tikk('Greitt einu sinni á ári', arleg), naestaReitur, dagurReitur,
+      reitur('Hver á hana', eigandi), reitur('Staða', stada), reitur('Athugasemd', athugasemd)
+    ];
+    if (!maBreyta) {
+      [heiti, lysing, verd, arleg, naesta, dagur, eigandi, stada, athugasemd].forEach((i) => { i.disabled = true; });
+      reitir.unshift(el('p', { class: 'skyring', texti: 'Aðeins sá sem á áskriftina getur breytt henni.' }));
+    }
+    spjald(a.id ? 'Áskrift' : 'Ný áskrift', reitir, async () => {
+      if (!maBreyta) return;
+      if (!heiti.value.trim()) { heiti.focus(); return false; }
+      const d = Number(dagur.value) || null;
+      await g.vistaBokhald('askriftir', {
+        ...(a.id ? { id: a.id } : {}), heiti: heiti.value.trim(), lysing: lysing.value.trim() || null,
+        verd: Math.round(lesaUpphaed(verd) || 0), arleg: arleg.checked,
+        naesta_greidsla: arleg.checked ? (naesta.value || null) : null,
+        greidsludagur: !arleg.checked && d && d >= 1 && d <= 31 ? d : null,
+        eigandi_id: eigandi.value || null,
+        stada: stada.value, athugasemd: athugasemd.value.trim() || null
+      });
+    }, a.id && maBreyta ? () => g.eydaBokhald('askriftir', a.id) : null);
+  }
+
+  function saldoHluti(rodir) {
+    if (ek.felagi) return null;
+    const radad = [...(rodir || [])].sort((a, b) => b.ar - a.ar);
+    const rod = radad.find((r) => r.ar === saldoAr) || radad[0] || null;
+    const arin = radad.map((r) => r.ar);
+    const flytja = (s) => { const i = arin.indexOf(rod.ar) + s; if (i >= 0 && i < arin.length) { saldoAr = arin[i]; teikna(true); } };
+    const haus = el('div', { class: 'pyfir' }, [
+      el('h2', { texti: 'Úr Saldó' }),
+      rodir ? el('div', { class: 'bok__skyring' }, [
+        rod && arin.length > 1 ? el('span', { class: 'bok__ar' }, [
+          el('button', { type: 'button', class: 'loka', 'aria-label': 'Fyrra ár', texti: '‹', onclick: () => flytja(1) }),
+          el('b', { texti: String(rod.ar) }),
+          el('button', { type: 'button', class: 'loka', 'aria-label': 'Næsta ár', texti: '›', onclick: () => flytja(-1) })
+        ]) : null,
+        el('button', { type: 'button', class: 'btn btn--sm btn--ghost', texti: rod ? 'Uppfæra' : 'Lesa inn',
+                       onclick: () => opnaSaldo(rod, radad) })
+      ]) : null
+    ]);
+    if (!rodir) return kafli([haus, el('p', { class: 'tomt', texti: 'Yfirlitið úr Saldó er ekki komið í gagnagrunninn ennþá.' })]);
+    if (!rod) return kafli([haus, el('p', { class: 'tomt', texti: 'Ekkert lesið inn úr Saldó ennþá.' })]);
+    const d = rod.gogn || {};
+    const manKort = new Map((d.manudir || []).map((r) => [r.m, Number(r.tekjur) || 0]));
+    const manRadir = Array.from({ length: 12 }, (_, i) => ({ i, v: manKort.get(mk(rod.ar, i)) || 0 }));
+    const mestM = Math.max(0, ...manRadir.map((r) => r.v));
+    const vidsk = d.vidskiptavinir || [];
+    const vidskAlls = vidsk.reduce((t, r) => t + Math.max(0, r.tekjur), 0);
+    const opnir = d.opnir_reikningar || [];
+    const yfir = (r) => r.gjaldfallid || (r.gjalddagi && r.gjalddagi < rod.dags_gagna);
+    const opidAlls = opnir.reduce((t, r) => t + r.upphaed, 0);
+    const yfirAlls = opnir.filter(yfir).reduce((t, r) => t + r.upphaed, 0);
+    const askr = d.askriftir || [];
+    return kafli([haus,
+      el('p', { class: 'skyring', style: 'margin:-6px 0 8px', texti: 'Staðan ' + dagsStutt(rod.dags_gagna) + (d.athugasemd ? '. ' + d.athugasemd : '') }),
+      el('dl', { class: 'tekjur bok__tolur', style: 'margin-top:12px' }, SALDO_TOLUR.map(([k, h], i) =>
+        talaKr(i === 0 ? 'adal' : (k === 'hagnadur' && d[k] < 0 ? 'vidvorun' : ''), h, Number(d[k]) || 0, 'árið ' + rod.ar))),
+      manRadir.some((r) => r.v) ? el('div', { class: 'bok__sulur', style: 'margin-top:16px' }, manRadir.map((r) => el('div', {
+        class: 'bok__sula', title: MAN_LANGT[r.i] + ' ' + rod.ar + ': ' + (kronur(r.v) || kronur(0)) }, [
+        el('span', { class: 'bok__sulutala', texti: r.v ? stytt(r.v) : '' }),
+        el('div', { class: 'bok__sulubox' }, [r.v > 0 && mestM > 0 ? el('div', { class: 'bok__hluti bok__hluti--fast',
+          style: 'height:' + Math.max(2, (r.v / mestM) * 100) + '%' }) : null]),
+        el('span', { class: 'bok__man', texti: MAN[r.i] })]))) : null,
+      vidsk.length ? el('h3', { texti: 'Tekjur eftir viðskiptavinum', style: 'margin-top:18px' }) : null,
+      vidsk.length ? el('div', { class: 'ptafla-skrun' }, [el('table', { class: 'ptafla' }, [
+        el('thead', {}, [el('tr', {}, [el('th', { texti: 'Viðskiptavinur' }), el('th', { texti: 'Tekjur' }), el('th', { texti: 'Hlutfall' })])]),
+        el('tbody', {}, vidsk.map((r) => el('tr', {}, [
+          el('td', { texti: r.nafn, 'data-ekki-thyda': '' }), el('td', { texti: kronur(r.tekjur) || kronur(0) }),
+          el('td', { texti: vidskAlls && r.tekjur > 0 ? Math.round((r.tekjur / vidskAlls) * 100) + '%' : '' })])))])]) : null,
+      el('h3', { texti: 'Opnir reikningar', style: 'margin-top:18px' }),
+      opnir.length ? el('p', { class: 'skyring', texti: 'Opið alls ' + kronur(opidAlls) + (yfirAlls ? ', þar af yfir eindaga ' + kronur(yfirAlls) : '') }) : null,
+      opnir.length
+        ? el('ul', { class: 'tasklisti' }, opnir.map((r) => el('li', {}, [el('div', { class: 'task' }, [
+            el('div', { class: 'task__mid' }, [
+              el('span', { class: 'task__titill', texti: r.vidskiptavinur, 'data-ekki-thyda': '' }),
+              el('div', { class: 'task__undir' }, [
+                el('span', { class: 'pstat pstat--' + (yfir(r) ? 'hafnad' : 'bid'), texti: yfir(r) ? 'Yfir eindaga' : 'Ógreitt' }),
+                r.numer ? el('span', { texti: 'Nr. ' + r.numer }) : null,
+                r.gjalddagi ? el('span', { texti: 'Eindagi ' + dagsStutt(r.gjalddagi) }) : null])]),
+            el('div', { class: 'task__hofn' }, [el('span', { class: 'bok__upph', texti: kronur(r.upphaed) || kronur(0) })])
+          ])])))
+        : el('p', { class: 'tomt', texti: 'Engir opnir reikningar.' }),
+      askr.length ? el('h3', { texti: 'Áskriftir í Saldó', style: 'margin-top:18px' }) : null,
+      askr.length ? el('ul', { class: 'tasklisti' }, askr.map((r) => el('li', {}, [el('div', { class: 'task' }, [
+        el('div', { class: 'task__mid' }, [
+          el('span', { class: 'task__titill', texti: r.vidskiptavinur, 'data-ekki-thyda': '' }),
+          el('div', { class: 'task__undir' }, [
+            r.tidni ? el('span', { texti: r.tidni }) : null,
+            r.naest ? el('span', { texti: 'Næst sendur ' + dagsStutt(r.naest) }) : null])]),
+        el('div', { class: 'task__hofn' }, [el('span', { class: 'bok__upph', texti: kronur(r.upphaed) || kronur(0) })])
+      ])]))) : null,
+      el('p', { class: 'skyring', style: 'margin-top:10px', texti: 'Rekstrartölur eru án VSK eins og í Saldó. Opnir reikningar eru með VSK. Þetta er afrit úr Saldó, ekki lifandi tenging.' })
+    ]);
+  }
+
+  function opnaSaldo(rod, radad) {
+    const ar = el('input', { type: 'number', min: 2000, max: 2100, value: rod ? rod.ar : NU_AR, required: true });
+    const dags = el('input', { type: 'date', value: rod ? rod.dags_gagna : idag(), required: true });
+    const json = el('textarea', { rows: 12, spellcheck: 'false' });
+    json.value = JSON.stringify(rod ? rod.gogn : { tekjur: 0, gjold: 0, laun: 0, annar_kostnadur: 0, vaxtagjold: 0, hagnadur: 0,
+      manudir: [], vidskiptavinir: [], opnir_reikningar: [] }, null, 2);
+    spjald('Úr Saldó', [reitur('Ár', ar), reitur('Staðan dags.', dags), reitur('Gögn (JSON)', json)], async () => {
+      let gogn;
+      try { gogn = hreinsaSaldo(JSON.parse(json.value)); } catch (e) { throw new Error('Gögnin eru ekki rétt: ' + e.message); }
+      const arTala = Number(ar.value);
+      if (!Number.isInteger(arTala) || arTala < 2000 || arTala > 2100) { ar.focus(); return false; }
+      if (!dags.value) { dags.focus(); return false; }
+      const til = radad.find((r) => r.ar === arTala);   // ein lína á ár: uppfæra ef hún er til
+      try {
+        await g.vistaBokhald('saldo_yfirlit', { ...(til ? { id: til.id } : {}), ar: arTala, dags_gagna: dags.value, gogn });
+      } catch (e) {
+        if (/duplicate|unique/i.test(e.message)) throw new Error('Það er þegar til yfirlit fyrir ' + arTala + '. Opnaðu síðuna aftur.');
+        throw e;
+      }
+      saldoAr = arTala;
+    }, rod ? () => g.eydaBokhald('saldo_yfirlit', rod.id) : null);
   }
 
   /* ------------------------------------------------------------------

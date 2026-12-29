@@ -1993,6 +1993,35 @@ function prufuBakendi() {
       { id: 'x2', vidskiptavinur: 'Steinvík ehf.', heiti: 'Tökudagur', eining: 'dagur',
         upphaed: 180000, vsklaust: false }
     ];
+    /* Áskriftir og fastur kostnaður: verd er á mánuði, eða á ári ef arleg */
+    const askriftir = [
+      { id: 'k1', heiti: 'Bókhaldskerfi', lysing: 'Bókhald og laun', verd: 15000, arleg: false,
+        greidsludagur: 11, naesta_greidsla: null, eigandi_id: null, stada: 'virk', athugasemd: null },
+      { id: 'k2', heiti: 'Google Workspace', lysing: 'Póstur og skjöl', verd: 7200, arleg: false,
+        greidsludagur: 2, naesta_greidsla: null, eigandi_id: null, stada: 'virk', athugasemd: null },
+      { id: 'k3', heiti: 'Claude', lysing: 'Gervigreind', verd: 16000, arleg: false,
+        greidsludagur: 14, naesta_greidsla: null, eigandi_id: 'u-mirza', stada: 'virk', athugasemd: null },
+      { id: 'k4', heiti: 'Klippiforrit', lysing: null, verd: 3900, arleg: false, greidsludagur: 7,
+        naesta_greidsla: null, eigandi_id: 'u-oskar', stada: 'virk', athugasemd: null },
+      { id: 'k5', heiti: 'Gamall vefþjónn', lysing: 'Ekkert keyrir á honum', verd: 1900, arleg: false, greidsludagur: 2,
+        naesta_greidsla: null, eigandi_id: null, stada: 'segja_upp', athugasemd: null },
+      { id: 'k6', heiti: 'Myndabanki', lysing: null, verd: 12500, arleg: true, greidsludagur: null,
+        naesta_greidsla: man(1) + '-12', eigandi_id: null, stada: 'virk', athugasemd: 'Árleg endurnýjun' },
+      { id: 'k7', heiti: 'Tónlistarsafn', lysing: null, verd: 2600, arleg: false, greidsludagur: 26,
+        naesta_greidsla: null, eigandi_id: null, stada: 'sagt_upp', athugasemd: 'Sagt upp í haust' }
+    ];
+    const arNu = Number(man(0).slice(0, 4));
+    const saldo_yfirlit = [{ id: 'sy1', ar: arNu, dags_gagna: man(0) + '-02', gogn: {
+      tekjur: 18400000, gjold: 15520000, laun: 9800000, annar_kostnadur: 5600000, vaxtagjold: 120000, hagnadur: 2880000,
+      manudir: Array.from({ length: 12 }, (_, i) => ({ m: arNu + '-' + String(i + 1).padStart(2, '0'),
+        tekjur: [1250000, 1310000, 1420000, 1380000, 1510000, 1460000, 1190000, 1530000, 1640000, 1720000, 1810000, 1180000][i] })),
+      vidskiptavinir: [{ nafn: 'Hlíðarkaup', tekjur: 4620000 }, { nafn: 'Fossberg ehf.', tekjur: 3910000 },
+                       { nafn: 'Steinvík ehf.', tekjur: 2740000 }, { nafn: 'Íþróttafélagið Hekla', tekjur: 1800000 }],
+      opnir_reikningar: [
+        { vidskiptavinur: 'Steinvík ehf.', numer: '1042', dags: man(-1) + '-01', gjalddagi: man(-1) + '-15', upphaed: 55800, gjaldfallid: true },
+        { vidskiptavinur: 'Hlíðarkaup', numer: '1051', dags: man(0) + '-01', gjalddagi: man(0) + '-15', upphaed: 359600, gjaldfallid: false }],
+      askriftir: [{ vidskiptavinur: 'Hlíðarkaup', tidni: 'Mánaðarlega', naest: man(1) + '-01', upphaed: 290000 }]
+    } }];
 
     /* Tölfræði: miðlar, skýrslur og það sem er skráð í höndunum. Daglegu
        tölurnar sjálfar eru reiknaðar í prufuRodir og ekki geymdar. */
@@ -2028,7 +2057,7 @@ function prufuBakendi() {
 
     return { fyrirtaeki: fyr, notendur, verkefni, taskar, athugasemdir,
              innri, timaskraning, snid, vidhengi: [], innri_taskar, undirverk,
-             fyrirspurnir, samningar, aukaverkefni, taxtar, tf, innskradur: null,
+             fyrirspurnir, samningar, aukaverkefni, taxtar, askriftir, saldo_yfirlit, tf, innskradur: null,
              stofa, bod, reikningsdrog, verkpostur };
   };
 
@@ -2606,12 +2635,12 @@ function prufuBakendi() {
       g[tafla] = g[tafla] || [];
       if (rod.id) {
         const r = finna(g[tafla], rod.id);
-        if (r && !maSjaBokhald(tafla, r)) throw new Error('Þú hefur ekki aðgang að þessu.');
-        if (r && !maSjaBokhald(tafla, { ...r, ...rod })) throw new Error('Veldu fyrirtæki sem þú hefur aðgang að.');
+        if (r && !maBreytaBokhald(tafla, r)) throw new Error('Þú hefur ekki aðgang að þessu.');
+        if (r && !maBreytaBokhald(tafla, { ...r, ...rod })) throw new Error(tafla === 'askriftir' ? 'Veldu félagið eða sjálfan þig sem eiganda.' : 'Veldu fyrirtæki sem þú hefur aðgang að.');
         if (r) Object.assign(r, rod);
       } else {
-        if (tafla === 'taxtar' && erFelagiPrufa()) throw new Error('Þú hefur ekki aðgang að þessu.');
-        if (!maSjaBokhald(tafla, rod)) throw new Error('Veldu fyrirtæki sem þú hefur aðgang að.');
+        if ((tafla === 'taxtar' || tafla === 'saldo_yfirlit') && erFelagiPrufa()) throw new Error('Þú hefur ekki aðgang að þessu.');
+        if (!maBreytaBokhald(tafla, rod)) throw new Error(tafla === 'askriftir' ? 'Veldu félagið eða sjálfan þig sem eiganda.' : 'Veldu fyrirtæki sem þú hefur aðgang að.');
         rod = { ...rod, id: nyttId() };
         g[tafla].push(rod);
       }
@@ -2620,7 +2649,7 @@ function prufuBakendi() {
 
     async eydaBokhald(tafla, id) {
       const r = finna(g[tafla] || [], id);
-      if (r && !maSjaBokhald(tafla, r)) throw new Error('Þú hefur ekki aðgang að þessu.');
+      if (r && !maBreytaBokhald(tafla, r)) throw new Error('Þú hefur ekki aðgang að þessu.');
       g[tafla] = (g[tafla] || []).filter((x) => x.id !== id);
       vista();
     },
@@ -3236,8 +3265,14 @@ function prufuBakendi() {
      Taxtar tengjast engu fyrirtæki, svo félagi sér enga. */
   function maSjaBokhald(tafla, r) {
     if (!erFelagiPrufa()) return true;
-    if (tafla === 'taxtar') return false;
+    if (tafla === 'taxtar' || tafla === 'saldo_yfirlit') return false;
+    if (tafla === 'askriftir') return true;       // félagi les allar áskriftir
     return maSjaEign(r && r.fyrirtaeki_id);
+  }
+  /* Félagi breytir bara áskriftum félagsins og sínum eigin (eign_vegg_* í grunninum) */
+  function maBreytaBokhald(tafla, r) {
+    if (tafla === 'askriftir' && erFelagiPrufa()) return !(r && r.eigandi_id) || r.eigandi_id === g.innskradur;
+    return maSjaBokhald(tafla, r);
   }
   function verjaThrad(thradur_id) {
     const t = g.postholf && finna(g.postholf.thraedir, thradur_id);
