@@ -251,7 +251,7 @@ async function start() {
             title: MAN_LANGT[r.i] + ' ' + synaAr + ': ' + synaGjaldmidil(syntTala(r.f) + syntTala(r.a))
               + (r.a ? ' (samningar ' + kronur(Math.round(r.f)) + ', aukaverkefni ' + kronur(Math.round(r.a)) + ')' : '')
           }, [
-            el('span', { class: 'bok__sulutala', texti: alls ? stytt(alls) : '' }),
+            sulutala(alls),
             el('div', { class: 'bok__sulubox' }, [
               r.a ? el('div', { class: 'bok__hluti bok__hluti--auka', style: 'height:' + h(r.a) }) : null,
               r.f ? el('div', { class: 'bok__hluti bok__hluti--fast' + (r.a ? ' er-undir' : ''), style: 'height:' + h(r.f) }) : null
@@ -538,7 +538,7 @@ async function start() {
         talaKr(i === 0 ? 'adal' : (k === 'hagnadur' && d[k] < 0 ? 'vidvorun' : ''), h, Number(d[k]) || 0, 'árið ' + rod.ar))),
       manRadir.some((r) => r.v) ? el('div', { class: 'bok__sulur', style: 'margin-top:16px' }, manRadir.map((r) => el('div', {
         class: 'bok__sula', title: MAN_LANGT[r.i] + ' ' + rod.ar + ': ' + (kronur(r.v) || kronur(0)) }, [
-        el('span', { class: 'bok__sulutala', texti: r.v ? stytt(r.v) : '' }),
+        sulutala(r.v),
         el('div', { class: 'bok__sulubox' }, [r.v > 0 && mestM > 0 ? el('div', { class: 'bok__hluti bok__hluti--fast',
           style: 'height:' + Math.max(2, (r.v / mestM) * 100) + '%' }) : null]),
         el('span', { class: 'bok__man', texti: MAN[r.i] })]))) : null,
@@ -626,6 +626,19 @@ async function start() {
     if (virkurGjaldmidill() !== 'ISK' && v < 1e4) return tolu(v);
     if (v >= 1e6) return erEnska() ? String(Math.round(v / 1e4) / 100) + 'M' : String(Math.round(v / 1e4) / 100).replace('.', ',') + ' m';
     return Math.round(v / 1000) + (erEnska() ? 'k' : ' þ.');
+  }
+
+  /* Tala yfir súlu: fullt form, og stutt form án einingar fyrir síma ("1,3", "850") */
+  function sulutala(isk) {
+    if (!isk) return el('span', { class: 'bok__sulutala' });
+    const v = umreikna(isk), a = Math.abs(v), m = v < 0 ? '-' : '';
+    let s;
+    if (a >= 1e6) { s = String(Math.round(a / 1e5) / 10); if (!erEnska()) s = s.replace('.', ','); }
+    else if (a >= 1e3) s = String(Math.round(a / 1000));
+    else s = tolu(a);
+    return el('span', { class: 'bok__sulutala' }, [
+      el('span', { class: 'bok__langt', texti: stytt(isk) }),
+      el('span', { class: 'bok__stutt', texti: m + s })]);
   }
 
   /* Upphæðarreitur með eigin vali: talan er án VSK, með VSK eða vsklaus.
