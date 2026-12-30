@@ -1049,6 +1049,12 @@
 .bok__sula.er-nu .bok__man { color: var(--acc); font-weight: 600; }
 .bok__sula.er-nu .bok__sulutala { color: var(--ink); font-weight: 600; }
 .bok__stutt { display: none; }
+.bok__askhopur { margin-top: 22px; }
+.bok__askhaus {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  border-bottom: 1px solid var(--line); padding-bottom: 6px;
+}
+.bok__askhaus h3 { margin: 0; }
 
 .bok__upph { font: 500 14.5px/1 var(--f-body); color: var(--ink); white-space: nowrap; }
 .bok--kannski .task__titill { color: var(--soft); }
